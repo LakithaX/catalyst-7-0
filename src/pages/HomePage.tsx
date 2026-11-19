@@ -848,19 +848,19 @@ export default function HomePage() {
           <FullScreenScrollFXDemo active={isLockedToHero} />
         </div>
 
-        {/* SECTION 6: 3D COVERFLOW CAROUSEL */}
+        {/* SECTION 5: 3D COVERFLOW CAROUSEL (CATALYST 7.0 MERCHANDISE) */}
         <div className="catalyst-section-isolate">
           <CoverFlowCarouselDemo active={isLockedToHero} />
+        </div>
+
+        {/* SECTION 6: MERCH PACKS */}
+        <div className="catalyst-section-isolate">
+          <MerchPackSection />
         </div>
 
         {/* SECTION 7: PARTNERSHIP ANNOUNCEMENT */}
         <div className="catalyst-section-isolate">
           <PartnershipAnnouncement active={isLockedToHero} />
-        </div>
-
-        {/* SECTION 8: MERCH PACKS */}
-        <div className="catalyst-section-isolate">
-          <MerchPackSection />
         </div>
 
         {/* Outro / Footer */}

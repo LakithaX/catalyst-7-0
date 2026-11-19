@@ -269,7 +269,7 @@ export default function PartnershipAnnouncement({ active = false }: { active?: b
           <header data-g="head" className="flex flex-col items-center text-center">
             <div className="mb-3 flex items-center gap-3">
               <Hanko char="縁" />
-              <span style={{ fontFamily: BRUSH, fontSize: 20, letterSpacing: "0.16em" }}>第五章</span>
+              <span style={{ fontFamily: BRUSH, fontSize: 20, letterSpacing: "0.16em" }}>第六章</span>
             </div>
             <h2
               id="partners-title"
