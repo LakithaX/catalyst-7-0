@@ -90,6 +90,7 @@ export default function HomePage() {
   if (freshReload) {
     delSS('catalyst7_intro_done');
     delSS('catalyst7_hero_locked');
+    delSS('catalyst7_merch_popup_seen');
     entryGateDismissed = false;
   }
   useEffect(() => {
