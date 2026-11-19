@@ -14,6 +14,7 @@ import OutroFooter from '../components/ui/outro-footer';
 import PartnershipAnnouncement from '../components/ui/partnership-announcement';
 import MerchPackSection from '../components/ui/merch-pack-section';
 import MerchPackPopup from '../components/ui/merch-pack-popup';
+import { useCatalog } from '../context/CatalogContext';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -80,6 +81,7 @@ const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2
 export default function HomePage() {
   const location = useLocation();
   const shouldReduceMotion = useReducedMotion();
+  const { merchPacksActive } = useCatalog();
   const reduceMotionRef = useRef<boolean>(false);
   reduceMotionRef.current = !!shouldReduceMotion;
 
@@ -854,9 +856,11 @@ export default function HomePage() {
         </div>
 
         {/* SECTION 6: MERCH PACKS */}
-        <div className="catalyst-section-isolate">
-          <MerchPackSection />
-        </div>
+        {merchPacksActive && (
+          <div className="catalyst-section-isolate">
+            <MerchPackSection />
+          </div>
+        )}
 
         {/* SECTION 7: PARTNERSHIP ANNOUNCEMENT */}
         <div className="catalyst-section-isolate">
@@ -868,7 +872,7 @@ export default function HomePage() {
       </div>
 
       {/* Merch pack popup: shows once, 4s after the visitor scrolls past the hero */}
-      <MerchPackPopup active={isLockedToHero} />
+      <MerchPackPopup active={isLockedToHero && merchPacksActive} />
     </div>
   );
 }
