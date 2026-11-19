@@ -12,6 +12,8 @@ import CoverFlowCarouselDemo from '../components/ui/3-d-coverflow-carousel-demo'
 import JapaneseCursor from '../components/ui/japanese-cursor';
 import OutroFooter from '../components/ui/outro-footer';
 import PartnershipAnnouncement from '../components/ui/partnership-announcement';
+import MerchPackSection from '../components/ui/merch-pack-section';
+import MerchPackPopup from '../components/ui/merch-pack-popup';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -855,9 +857,17 @@ export default function HomePage() {
           <PartnershipAnnouncement active={isLockedToHero} />
         </div>
 
+        {/* SECTION 8: MERCH PACKS */}
+        <div className="catalyst-section-isolate">
+          <MerchPackSection />
+        </div>
+
         {/* Outro / Footer */}
         <OutroFooter active={isLockedToHero} />
       </div>
+
+      {/* Merch pack popup: shows once, 4s after the visitor scrolls past the hero */}
+      <MerchPackPopup active={isLockedToHero} />
     </div>
   );
 }
