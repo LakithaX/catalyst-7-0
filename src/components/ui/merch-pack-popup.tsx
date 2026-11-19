@@ -6,12 +6,11 @@ import { EARLY_BIRD_ACTIVE, PACKS, fromPrice, lkr, type MerchPack } from '../../
 
 // ============================================================================
 // MERCH PACK POPUP
-// Shows ONCE per visit, POPUP_DELAY_MS (2 seconds) after the hero section comes
-// on screen. It never opens on top of another dialog (it waits and retries).
-// Prices come from src/data/merchPacks.ts. The product pictures are transparent
-// cut-outs (public/assets/merch-packs/*-cutout.webp), so they float on the card.
+// Shows ONCE per session, POPUP_DELAY_MS after active becomes true (i.e. after
+// the entrance animation completes and the hero is on screen).
+// Add ?popup=1 to the URL to force it every time (bypasses "already seen" flag).
 // ============================================================================
-const POPUP_DELAY_MS = 2000; // milliseconds after the hero appears
+const POPUP_DELAY_MS = 2000;
 const SEEN_KEY = 'catalyst7_merch_popup_seen';
 
 const INK = '#252321';
@@ -63,68 +62,48 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  // Track whether we have already scheduled or shown the popup this session
+  const firedRef = useRef(false);
 
-  // 1) decide WHEN to open: POPUP_DELAY_MS after the hero comes into view
+  // Decide WHEN to open: POPUP_DELAY_MS after active becomes true.
+  // We deliberately do NOT use IntersectionObserver here because by the time
+  // `active` flips to true the homepage has already scrolled to the top
+  // and the hero is guaranteed to be on screen. A simple setTimeout is
+  // more reliable and avoids the race between layout transitions and IO callbacks.
   useEffect(() => {
-    // testing shortcut: add ?popup=1 to the address to ignore the "already seen" flag
-    const force = new URLSearchParams(window.location.search).has('popup');
-    if (!active || (!force && getSS(SEEN_KEY) === '1')) return;
+    if (!active) return;
 
-    // warm the cache so the pictures are there the moment the popup opens
+    // ?popup=1 in the URL forces the popup regardless of the seen flag (dev shortcut)
+    const force = new URLSearchParams(window.location.search).has('popup');
+    if (!force && getSS(SEEN_KEY) === '1') return;
+
+    // Guard: only fire once per component lifetime even if active flips
+    if (firedRef.current) return;
+    firedRef.current = true;
+
+    // Warm image cache
     PACKS.forEach((p) => {
       const img = new Image();
       img.src = p.cutout;
     });
 
-    let timer: number | undefined;
+    let retryTimer: number | undefined;
 
-    const fire = () => {
-      // never stack on top of another open dialog (e.g. the partnership contact panel)
-      if (document.querySelector('[aria-modal="true"]')) {
-        timer = window.setTimeout(fire, 3000);
+    const show = () => {
+      // Don't stack on top of another open modal
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        retryTimer = window.setTimeout(show, 2000);
         return;
       }
       setSS(SEEN_KEY, '1');
       setOpen(true);
     };
 
-    // When `active` becomes true the page has already scrolled to top and the hero is
-    // guaranteed to be on screen (HomePage's useLayoutEffect fires scrollTo(0) in the
-    // same commit). We just wait for the browser to finish painting the entrance
-    // transition, then start the POPUP_DELAY_MS countdown directly.
-    // We still use IntersectionObserver as a fallback in case the hero somehow isn't
-    // visible yet (e.g. very slow paint), but we also start a direct timer after a
-    // short layout-settle delay so the popup never silently fails.
-    let settled = false;
-    const startTimer = () => {
-      if (settled) return;
-      settled = true;
-      timer = window.setTimeout(fire, POPUP_DELAY_MS);
-    };
-
-    // Give the DOM 300 ms to finish the CSS transition / layout shift from the entrance
-    const settleTimer = window.setTimeout(startTimer, 300);
-
-    // Also watch via IntersectionObserver in case paint happens after the settle delay
-    const hero = document.getElementById('hero');
-    let io: IntersectionObserver | undefined;
-    if (hero) {
-      io = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) {
-            startTimer();
-            io?.disconnect();
-          }
-        },
-        { threshold: 0.1 }
-      );
-      io.observe(hero);
-    }
+    const mainTimer = window.setTimeout(show, POPUP_DELAY_MS);
 
     return () => {
-      window.clearTimeout(settleTimer);
-      io?.disconnect();
-      window.clearTimeout(timer);
+      window.clearTimeout(mainTimer);
+      window.clearTimeout(retryTimer);
     };
   }, [active]);
 
@@ -135,25 +114,31 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
   const closeRef2 = useRef(close);
   closeRef2.current = close;
 
-  // 2) dialog behaviour: scroll lock, Esc, focus trap, return focus
+  // Dialog behaviour: scroll lock, Esc, focus trap, return focus
   useEffect(() => {
     if (!open) return;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
+
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    // autofocus the close button after animation frame so the animation isn't interrupted
+    const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 80);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        e.preventDefault();
         closeRef2.current();
         return;
       }
-      if (e.key !== 'Tab') return;
-      const nodes = dialogRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
-      if (!nodes || nodes.length === 0) return;
-      const first = nodes[0];
-      const last = nodes[nodes.length - 1];
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href],button:not([disabled]),input,textarea,select,[tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => !el.closest('[aria-hidden]'));
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last.focus();
@@ -164,6 +149,7 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
     };
     document.addEventListener('keydown', onKey);
     return () => {
+      window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus({ preventScroll: true });
@@ -208,16 +194,14 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
           background: 'linear-gradient(165deg, rgba(255,251,245,0.93) 0%, rgba(250,238,226,0.90) 100%)',
           backdropFilter: 'blur(14px)',
           WebkitBackdropFilter: 'blur(14px)',
-          boxShadow: '0 0 0 1px rgba(255,255,255,0.7) inset, 0 30px 80px rgba(60,10,20,0.35)',
-          color: INK,
-          fontFamily: BODY,
+          boxShadow: '0 32px 80px rgba(30,12,16,0.52), 0 2px 0 rgba(255,255,255,0.55) inset',
+          border: '1.5px solid rgba(255,255,255,0.45)',
         }}
       >
-        {/* soft rising sun behind the products */}
+        {/* gradient bar at the very top */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-[34%] h-[440px] w-[440px] -translate-x-1/2 rounded-full sm:top-[30%] sm:h-[520px] sm:w-[520px]"
-          style={{ background: 'radial-gradient(circle, rgba(217,74,56,0.34) 0%, rgba(217,74,56,0.14) 46%, rgba(217,74,56,0) 70%)' }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 rounded-t-[28px]"
+          style={{ background: `linear-gradient(90deg, ${RED_DARK}, ${RED} 70%)` }}
         />
         {/* faint kanji + waves + petals */}
         <span
@@ -225,7 +209,7 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
           className="pointer-events-none absolute -left-4 -top-10 select-none text-[11rem] font-black leading-none"
           style={{ fontFamily: BRUSH, color: 'rgba(201,54,43,0.07)' }}
         >
-          品
+          刃
         </span>
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-8 opacity-[0.13]" style={{ backgroundImage: SEIGAIHA, backgroundSize: '40px 20px', backgroundRepeat: 'repeat-x' }} />
         <Petal className="left-[6%] top-[46%]" rotate={-24} size={15} />
