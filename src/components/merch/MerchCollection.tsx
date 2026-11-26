@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Ruler } from 'lucide-react';
 import { CATEGORIES, ProductCategory } from '../../data/merchProducts';
 import { useCatalog } from '../../context/CatalogContext';
 import { MerchProductCard } from './MerchProductCard';
+import { SizeChartPanel } from './SizeChartPanel';
 
 export const MerchCollection: React.FC = () => {
   const {products: MERCH_PRODUCTS} = useCatalog();
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory>('ALL');
+  const [showSizes, setShowSizes] = useState(false);
 
   const filteredProducts = selectedCategory === 'ALL'
     ? MERCH_PRODUCTS
@@ -41,7 +44,7 @@ export const MerchCollection: React.FC = () => {
         </div>
 
         {/* Category Filter Tabs (Horizontal Smooth Scroll on Mobile, Centered Wrap on Desktop) */}
-        <div className="w-full flex justify-center mb-8 sm:mb-14">
+        <div className="w-full flex flex-col items-center gap-4 mb-8 sm:mb-14">
           <div className="flex min-w-0 w-full items-center justify-start sm:justify-center overflow-x-auto no-scrollbar px-2 sm:px-0 py-1.5 gap-2 sm:gap-3 flex-nowrap sm:flex-wrap">
             {CATEGORIES.map((cat) => {
               const count = cat === 'ALL'
@@ -68,6 +71,22 @@ export const MerchCollection: React.FC = () => {
               );
             })}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowSizes((v) => !v)}
+            aria-expanded={showSizes}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#252321]/25 bg-white px-4 py-1.5 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.14em] text-[#252321] shadow-2xs transition-colors hover:border-[#C9362B] hover:text-[#C9362B]"
+          >
+            <Ruler size={13} aria-hidden="true" />
+            {showSizes ? 'Hide T-Shirt Size Chart' : 'View T-Shirt Size Chart (Regular & Oversized · XS–3XL)'}
+          </button>
+
+          {showSizes && (
+            <div className="w-full max-w-2xl pt-1">
+              <SizeChartPanel />
+            </div>
+          )}
         </div>
 
         {/* Product Grid */}

@@ -4,7 +4,8 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useNavigate } from "react-router-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import type { MerchProduct } from "../../data/merchProducts";
+import { resolveVariantPrice, type MerchProduct } from "../../data/merchProducts";
+import { parseFitSizeVariant, makeFitSizeVariant, TEE_SIZES, type TeeFit } from "../../data/sizeCharts";
 import { useCatalog } from "../../context/CatalogContext";
 import { useMerch } from "../../context/MerchContext";
 
@@ -94,7 +95,7 @@ type Size = "mobile" | "tablet" | "desktop";
 const SEIGAIHA =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 40 20'%3E%3Cg fill='none' stroke='%23C9362B' stroke-width='1.4'%3E%3Ccircle cx='20' cy='20' r='18'/%3E%3Ccircle cx='20' cy='20' r='12'/%3E%3Ccircle cx='20' cy='20' r='6'/%3E%3Ccircle cx='0' cy='10' r='18'/%3E%3Ccircle cx='0' cy='10' r='12'/%3E%3Ccircle cx='0' cy='10' r='6'/%3E%3Ccircle cx='40' cy='10' r='18'/%3E%3Ccircle cx='40' cy='10' r='12'/%3E%3Ccircle cx='40' cy='10' r='6'/%3E%3C/g%3E%3C/svg%3E\")";
 
-const CATEGORY_KANJI: Record<string, string> = { APPAREL: "衣", ACCESSORIES: "飾", COLLECTIBLES: "集", "SPECIAL SERIES": "特" };
+const CATEGORY_KANJI: Record<string, string> = { APPAREL: "衣", ACCESSORIES: "飾", COLLECTIBLES: "集", "SPECIAL SERIES": "特", "MERCH PACKS": "組" };
 
 const PETALS = [
   { left: "3%", delay: 0, dur: 11 },
@@ -148,7 +149,7 @@ export function CoverFlowCarousel({
     const curated = itemsProp.filter((it) => !it.productId || liveById.has(it.productId));
     const shown = new Set(curated.map((it) => it.productId).filter(Boolean));
     const extra: CarouselItem[] = liveProducts
-      .filter((p) => !shown.has(p.id))
+      .filter((p) => !shown.has(p.id) && p.category !== "MERCH PACKS")
       .map((p) => ({
         tag: "#OfficialMerch",
         titleLine1: p.name.toUpperCase(),
@@ -170,6 +171,7 @@ export function CoverFlowCarousel({
     merch = null;
   }
   const [addedId, setAddedId] = useState<string | null>(null);
+  const [pickedFit, setPickedFit] = useState<Record<string, TeeFit>>({});
   const [pickedSize, setPickedSize] = useState<Record<string, string>>({});
   const [warnId, setWarnId] = useState<string | null>(null);
   const total = items.length;
@@ -620,54 +622,146 @@ export function CoverFlowCarousel({
                         </span>
                       )}
 
-                      {product && (
-                        <span style={{ marginTop: 6, fontFamily: LABEL, fontWeight: 700, fontSize: 14, letterSpacing: "0.08em", color: INK }}>
-                          {product.priceDisplay}
-                        </span>
-                      )}
-                      {isCenter && product && needsSize(item) && (
-                        <div
-                          role="radiogroup"
-                          aria-label="Select size"
-                          onClick={(e) => e.stopPropagation()}
-                          style={{ marginTop: 6, display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}
-                        >
-                          {product.options!.sizes!.map((sz: string) => {
-                            const on = pickedSize[product.id] === sz;
-                            const warn = warnId === product.id && !pickedSize[product.id];
-                            return (
-                              <button
-                                key={sz}
-                                type="button"
-                                role="radio"
-                                aria-checked={on}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setPickedSize((m) => ({ ...m, [product.id]: sz }));
-                                  setWarnId(null);
-                                }}
-                                style={{
-                                  minWidth: 36,
-                                  height: 30,
-                                  padding: "0 8px",
-                                  borderRadius: 6,
-                                  border: `1.5px solid ${warn ? RED : INK}`,
-                                  background: on ? RED : "#FFFFFF",
-                                  color: on ? "#FFFFFF" : warn ? RED : INK,
-                                  fontFamily: LABEL,
-                                  fontWeight: 700,
-                                  fontSize: 12,
-                                  letterSpacing: "0.06em",
-                                  cursor: "pointer",
-                                  boxShadow: on ? `2px 2px 0 ${INK}` : "none",
-                                }}
-                              >
-                                {sz}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
+                      {product && (() => {
+                        const sizes = product.options?.sizes || [];
+                        const hasFit = sizes.some((sz) => parseFitSizeVariant(sz) !== null);
+                        const fit = pickedFit[product.id] ?? "regular";
+                        const sampleKey = pickedSize[product.id] || (hasFit ? makeFitSizeVariant(fit, "XS") : sizes[0]);
+                        const priceDisplay = hasFit
+                          ? `LKR ${resolveVariantPrice(product, sampleKey).toLocaleString("en-LK")}`
+                          : product.priceDisplay;
+                        return (
+                          <span style={{ marginTop: 6, fontFamily: LABEL, fontWeight: 700, fontSize: 14, letterSpacing: "0.08em", color: INK }}>
+                            {priceDisplay}
+                          </span>
+                        );
+                      })()}
+                      {isCenter && product && needsSize(item) && (() => {
+                        const sizes = product.options!.sizes!;
+                        const hasFit = sizes.some((sz) => parseFitSizeVariant(sz) !== null);
+                        const fit = pickedFit[product.id] ?? "regular";
+                        const warn = warnId === product.id && !pickedSize[product.id];
+
+                        if (!hasFit) {
+                          return (
+                            <div
+                              role="radiogroup"
+                              aria-label="Select size"
+                              onClick={(e) => e.stopPropagation()}
+                              style={{ marginTop: 6, display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}
+                            >
+                              {sizes.map((sz: string) => {
+                                const on = pickedSize[product.id] === sz;
+                                return (
+                                  <button
+                                    key={sz}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={on}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setPickedSize((m) => ({ ...m, [product.id]: sz }));
+                                      setWarnId(null);
+                                    }}
+                                    style={{
+                                      minWidth: 36,
+                                      height: 30,
+                                      padding: "0 8px",
+                                      borderRadius: 6,
+                                      border: `1.5px solid ${warn ? RED : INK}`,
+                                      background: on ? RED : "#FFFFFF",
+                                      color: on ? "#FFFFFF" : warn ? RED : INK,
+                                      fontFamily: LABEL,
+                                      fontWeight: 700,
+                                      fontSize: 12,
+                                      letterSpacing: "0.06em",
+                                      cursor: "pointer",
+                                      boxShadow: on ? `2px 2px 0 ${INK}` : "none",
+                                    }}
+                                  >
+                                    {sz}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div onClick={(e) => e.stopPropagation()} style={{ marginTop: 5, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                            <div style={{ display: "inline-flex", borderRadius: 999, border: `1.5px solid ${INK}`, padding: 2, background: "#FFFFFF" }}>
+                              {(["regular", "oversized"] as TeeFit[]).map((f) => {
+                                const on = fit === f;
+                                return (
+                                  <button
+                                    key={f}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setPickedFit((m) => ({ ...m, [product.id]: f }));
+                                      const cur = pickedSize[product.id];
+                                      const parsed = cur ? parseFitSizeVariant(cur) : null;
+                                      if (parsed) {
+                                        setPickedSize((m) => ({ ...m, [product.id]: makeFitSizeVariant(f, parsed.size) }));
+                                      }
+                                    }}
+                                    style={{
+                                      padding: "2px 9px",
+                                      borderRadius: 999,
+                                      border: "none",
+                                      background: on ? RED : "transparent",
+                                      color: on ? "#FFFFFF" : INK,
+                                      fontFamily: LABEL,
+                                      fontWeight: 700,
+                                      fontSize: 10,
+                                      letterSpacing: "0.08em",
+                                      textTransform: "uppercase",
+                                      cursor: "pointer",
+                                    }}
+                                  >
+                                    {f === "regular" ? "Regular" : "Oversized"}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div role="radiogroup" aria-label="Select size" style={{ display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "center" }}>
+                              {TEE_SIZES.filter((sz) => sizes.includes(makeFitSizeVariant(fit, sz))).map((sz) => {
+                                const fullKey = makeFitSizeVariant(fit, sz);
+                                const on = pickedSize[product.id] === fullKey;
+                                return (
+                                  <button
+                                    key={fullKey}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={on}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setPickedSize((m) => ({ ...m, [product.id]: fullKey }));
+                                      setWarnId(null);
+                                    }}
+                                    style={{
+                                      minWidth: 28,
+                                      height: 24,
+                                      padding: "0 5px",
+                                      borderRadius: 5,
+                                      border: `1.5px solid ${warn ? RED : INK}`,
+                                      background: on ? RED : "#FFFFFF",
+                                      color: on ? "#FFFFFF" : warn ? RED : INK,
+                                      fontFamily: LABEL,
+                                      fontWeight: 700,
+                                      fontSize: 10.5,
+                                      letterSpacing: "0.04em",
+                                      cursor: "pointer",
+                                    }}
+                                  >
+                                    {sz}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })()}
                       {isCenter && (
                         <button
                           type="button"

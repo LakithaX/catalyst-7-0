@@ -19,6 +19,7 @@ import { Link } from 'react-router-dom';
 import { useCatalog } from '../../context/CatalogContext';
 import { requireSupabase, errorMessage } from '../../lib/supabase';
 import { quoteOrder, placePreorder, type OrderQuote } from '../../lib/booking';
+import { requestOrderEmailResult, type OrderEmailOutcome } from '../../lib/order-email';
 import { useMerch } from '../../context/MerchContext';
 
 const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
@@ -118,6 +119,18 @@ export const ClaimConfirmationModal: React.FC = () => {
   const [submitError, setSubmitError] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [copied, setCopied] = useState('');
+  const [orderId, setOrderId] = useState('');
+  const [submittedEmail, setSubmittedEmail] = useState('');
+  const [emailState, setEmailState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [emailOutcome, setEmailOutcome] = useState<OrderEmailOutcome | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const totalLkr = quote ? quote.totalMinor / 100 : 0;
@@ -177,6 +190,10 @@ export const ClaimConfirmationModal: React.FC = () => {
         setDelegateId('');
         setReceipt(null);
         orderKey.current=crypto.randomUUID();setReference('');
+        setOrderId('');
+        setSubmittedEmail('');
+        setEmailState('idle');
+        setEmailOutcome(null);
       }
       setErrors({});
       setSubmitError('');
@@ -299,9 +316,27 @@ export const ClaimConfirmationModal: React.FC = () => {
     try {
       const file=new File([receipt.blob],receipt.name,{type:receipt.type});
       const result=await placePreorder(orderKey.current,quote,file);
+      setOrderId(result.id);
+      setSubmittedEmail(email.trim());
+      setEmailState('sending');
+      setEmailOutcome(null);
+      void result.emailPromise.then((outcome) => {
+        if (!mountedRef.current) return;
+        setEmailOutcome(outcome);
+        setEmailState('done');
+      });
       setReference(result.reference);setIsSuccess(true);clearCart();
     } catch(error){setSubmitError(errorMessage(error));}
     finally{inFlight.current=false;setSubmitting(false);}
+  };
+
+  const retryOrderConfirmation = async () => {
+    if (!orderId || emailState === 'sending') return;
+    setEmailState('sending');
+    const outcome = await requestOrderEmailResult(orderId, 'received');
+    if (!mountedRef.current) return;
+    setEmailOutcome(outcome);
+    setEmailState('done');
   };
 
   const steps: { n: Step; label: string }[] = [
@@ -396,7 +431,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                 ) : step === 1 ? (<>
                   {/* ======================= STEP 1 ======================= */}
                   <EmailSignIn />
-                  {!delegateReady && session && !session.user.is_anonymous && <p className="mb-4 text-sm text-[#9e2722]">An active registration is required. <Link to="/register" onClick={handleClose} className="underline">Register for Catalyst</Link></p>}
+                  {!delegateReady && session && !session.user.is_anonymous && <p className="mb-4 text-sm text-[#9e2722]">No active Catalyst registration matches <span className="font-semibold">{session.user.email}</span>. Click Sign out above and verify the personal email from your registration, or <Link to="/register" onClick={handleClose} className="underline">register for Catalyst</Link>.</p>}
                   {submitError && <p role="alert" className="mb-4 text-sm text-[#9e2722]">{submitError}</p>}
                   <form onSubmit={goToPayment} noValidate className="space-y-4">
                     <Field id="co-name" label="Full name" error={errors.name}>
@@ -688,10 +723,35 @@ export const ClaimConfirmationModal: React.FC = () => {
 
                 <h3 className="brush-heading mb-2 font-['Jansina','Bison',sans-serif] text-4xl uppercase tracking-wider text-[#252321]">THANK YOU</h3>
 
-                <p className="mb-6 font-['Droid_Serif',Georgia,serif] text-sm italic text-[#736B63]">
-                  Thank you, <span className="font-semibold text-[#252321]">{name.trim()}</span>. We have your order and receipt. Your payment is awaiting verification. We’ll send an order receipt to
-                  <span className="font-semibold text-[#252321]"> {email.trim()}</span>, followed by a confirmation after our team verifies your payment.
+                <p className="mb-4 font-['Droid_Serif',Georgia,serif] text-sm italic text-[#736B63]">
+                  Thank you, <span className="font-semibold text-[#252321]">{name.trim()}</span>. We have your order and receipt. Your payment is awaiting verification, and we’ll email you another confirmation once your payment is verified.
                 </p>
+
+                <div role="status" className="mb-5 rounded-xl border border-[#E5DDD0] bg-[#F8F3E9]/70 px-4 py-3 text-xs text-[#252321]">
+                  {emailState === 'sending' ? (
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 size={13} className="animate-spin text-[#C9362B]" aria-hidden="true" />
+                      Sending order receipt email to <span className="font-semibold">{submittedEmail || email.trim()}</span>…
+                    </span>
+                  ) : emailOutcome?.status === 'sent' ? (
+                    <span>
+                      Order receipt email sent to <span className="font-semibold">{submittedEmail || email.trim()}</span>. Check Spam or Promotions if it doesn’t appear.
+                    </span>
+                  ) : (
+                    <div className="space-y-2">
+                      <p>{emailOutcome?.message || `Order receipt queued for ${submittedEmail || email.trim()}.`}</p>
+                      {emailOutcome?.canRetry && orderId && (
+                        <button
+                          type="button"
+                          onClick={() => void retryOrderConfirmation()}
+                          className="cursor-pointer rounded-full border border-[#C9362B] px-3.5 py-1 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-wider text-[#C9362B] transition-colors hover:bg-[#C9362B]/5"
+                        >
+                          Retry receipt email
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
 
                 <div className="mb-6 rounded-xl border border-[#E5DDD0] bg-white p-5 text-left shadow-xs">
                   <div className="mb-3 flex items-center justify-between border-b border-[#252321]/10 pb-3">

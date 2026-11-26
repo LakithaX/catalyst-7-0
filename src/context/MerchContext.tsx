@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { MerchProduct } from '../data/merchProducts';
+import { MerchProduct, resolveVariantPrice } from '../data/merchProducts';
 
 import { useCatalog } from './CatalogContext';
 
@@ -103,6 +103,8 @@ export const MerchProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const addToCart = useCallback(
     (product: MerchProduct, size?: string, quantity: number = 1) => {
       const cartId = size ? `${product.id}-${size}` : `${product.id}-default`;
+      const unitPrice = resolveVariantPrice(product, size);
+      const unitPriceDisplay = `LKR ${unitPrice.toLocaleString('en-LK')}`;
 
       setCartItems((prev) => {
         const existingIndex = prev.findIndex((item) => item.cartId === cartId);
@@ -111,6 +113,8 @@ export const MerchProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           updated[existingIndex] = {
             ...updated[existingIndex],
             quantity: updated[existingIndex].quantity + quantity,
+            priceLkr: unitPrice,
+            priceDisplay: unitPriceDisplay,
           };
           return updated;
         } else {
@@ -126,8 +130,8 @@ export const MerchProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               size,
               quantity,
               claimStatus: product.claimStatus,
-              priceLkr: product.priceLkr,
-              priceDisplay: product.priceDisplay,
+              priceLkr: unitPrice,
+              priceDisplay: unitPriceDisplay,
             },
           ];
         }

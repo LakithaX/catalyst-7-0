@@ -1,57 +1,173 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { MERCH_PRODUCTS, type MerchProduct } from '../data/merchProducts';
+import { DEFAULT_EARLY_BIRD_END, EARLY_BIRD_ACTIVE } from '../data/merchPacks';
+import { parseFitSizeVariant, TEE_SIZES } from '../data/sizeCharts';
 import { supabase, errorMessage } from '../lib/supabase';
 
-const CatalogContext = createContext<{
+interface CatalogContextValue {
   products: MerchProduct[];
   comingSoon: boolean;
   merchPacksActive: boolean;
+  earlyBirdActive: boolean;
+  earlyBirdEndsAt: string;
+  earlyBirdLive: boolean;
   loading: boolean;
   error: string;
   refresh: () => Promise<void>;
-}>({ products: [], comingSoon: false, merchPacksActive: true, loading: true, error: '', refresh: async () => {} });
+}
+
+const CatalogContext = createContext<CatalogContextValue>({
+  products: [],
+  comingSoon: false,
+  merchPacksActive: true,
+  earlyBirdActive: EARLY_BIRD_ACTIVE,
+  earlyBirdEndsAt: DEFAULT_EARLY_BIRD_END,
+  earlyBirdLive: EARLY_BIRD_ACTIVE,
+  loading: true,
+  error: '',
+  refresh: async () => {},
+});
+
+type DbVariant = {
+  size: string;
+  price_minor: number;
+  early_bird_price_minor?: number | null;
+  standard_price_minor?: number | null;
+};
+
+function sortSizes(sizes: string[]): string[] {
+  const rank = new Map<string, number>();
+  let idx = 0;
+  for (const fit of ['regular', 'oversized'] as const) {
+    for (const s of TEE_SIZES) {
+      rank.set(`${fit}:${s}`, idx++);
+    }
+  }
+  return [...sizes].sort((a, b) => {
+    const pa = parseFitSizeVariant(a);
+    const pb = parseFitSizeVariant(b);
+    const ra = pa ? rank.get(`${pa.fit}:${pa.size}`) ?? 999 : 999;
+    const rb = pb ? rank.get(`${pb.fit}:${pb.size}`) ?? 999 : 999;
+    if (ra !== rb) return ra - rb;
+    return a.localeCompare(b);
+  });
+}
 
 export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<MerchProduct[]>([]);
   const [comingSoon, setComingSoon] = useState(false);
   const [merchPacksActive, setMerchPacksActive] = useState(true);
+  const [earlyBirdActive, setEarlyBirdActive] = useState<boolean>(EARLY_BIRD_ACTIVE);
+  const [earlyBirdEndsAt, setEarlyBirdEndsAt] = useState<string>(DEFAULT_EARLY_BIRD_END);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   async function refresh() {
-    if (!supabase) { setError('The merchandise shop is awaiting setup.'); setLoading(false); return; }
+    if (!supabase) {
+      // Local dev preview without .env Supabase keys: render catalog showcase from local data
+      setProducts(MERCH_PRODUCTS);
+      setComingSoon(false);
+      setMerchPacksActive(true);
+      setEarlyBirdActive(EARLY_BIRD_ACTIVE);
+      setEarlyBirdEndsAt(DEFAULT_EARLY_BIRD_END);
+      setError('');
+      setLoading(false);
+      return;
+    }
     try {
-      const settings = await supabase.from('shop_settings')
-        .select('coming_soon,merch_packs_active,bank_name,account_name,account_number')
-        .eq('id', true).single();
+      const settings = await supabase
+        .from('shop_settings')
+        .select('*')
+        .eq('id', true)
+        .single();
       if (settings.error) throw settings.error;
-      const paused = settings.data.coming_soon ||
-        !settings.data.bank_name.trim() ||
-        !settings.data.account_name.trim() ||
-        !settings.data.account_number.trim();
+      const data = settings.data as Record<string, any>;
+      const paused =
+        Boolean(data.coming_soon) ||
+        !String(data.bank_name || '').trim() ||
+        !String(data.account_name || '').trim() ||
+        !String(data.account_number || '').trim();
       setComingSoon(paused);
-      setMerchPacksActive(settings.data.merch_packs_active ?? true);
-      if (paused) { setProducts([]); setError(''); return; }
-      const catalog = await supabase.from('products').select('*,product_variants(*)').eq('is_active', true).order('name');
+      setMerchPacksActive(data.merch_packs_active ?? true);
+
+      const ebActive = data.early_bird_active ?? EARLY_BIRD_ACTIVE;
+      const ebEnds = data.early_bird_ends_at || DEFAULT_EARLY_BIRD_END;
+      setEarlyBirdActive(ebActive);
+      setEarlyBirdEndsAt(ebEnds);
+
+      const endMs = Date.parse(ebEnds);
+      const ebLive = Boolean(ebActive) && (!Number.isFinite(endMs) || Date.now() < endMs);
+
+      if (paused) {
+        setProducts([]);
+        setError('');
+        return;
+      }
+
+      const catalog = await supabase
+        .from('products')
+        .select('*,product_variants(*)')
+        .eq('is_active', true)
+        .order('name');
       if (catalog.error) throw catalog.error;
-      const mapped = catalog.data.map(p => {
-        const original = MERCH_PRODUCTS.find(v => v.id === p.id);
-        const variants = p.product_variants as { size: string; price_minor: number }[];
-        const prices = variants.map(v => v.price_minor);
-        const price = prices.length ? Math.min(...prices) / 100 : 0;
+
+      const mapped = catalog.data.map((p) => {
+        const original = MERCH_PRODUCTS.find((v) => v.id === p.id);
+        const variants = (p.product_variants || []) as DbVariant[];
+        const variantPrices: Record<string, number> = {};
+        const variantStandardPrices: Record<string, number> = {};
+        const effectivePrices: number[] = [];
+
+        for (const v of variants) {
+          const effMinor =
+            ebLive && v.early_bird_price_minor != null
+              ? v.early_bird_price_minor
+              : !ebLive && v.standard_price_minor != null
+                ? v.standard_price_minor
+                : v.price_minor;
+          const effLkr = effMinor / 100;
+          effectivePrices.push(effLkr);
+          variantPrices[v.size || ''] = effLkr;
+          if (v.standard_price_minor != null) {
+            variantStandardPrices[v.size || ''] = v.standard_price_minor / 100;
+          }
+        }
+
+        const price = effectivePrices.length ? Math.min(...effectivePrices) : 0;
+        const rawSizes = variants.map((v) => v.size).filter(Boolean);
+        const orderedSizes = sortSizes(rawSizes);
+        const hasSizeChart =
+          original?.hasSizeChart ?? orderedSizes.some((sz) => parseFitSizeVariant(sz) !== null);
+
         return {
-          ...original, id: p.id, name: p.name, variant: p.variant_label, category: p.category,
-          description: p.description, images: [p.image_url, ...(original?.images.slice(1) || [])],
-          options: { sizes: variants.map(v => v.size).filter(Boolean) }, priceLkr: price,
+          ...original,
+          id: p.id,
+          name: p.name,
+          variant: p.variant_label,
+          category: p.category,
+          description: p.description,
+          images: [p.image_url, ...(original?.images.slice(1) || [])],
+          options: { sizes: orderedSizes },
+          variantPrices,
+          variantStandardPrices: Object.keys(variantStandardPrices).length ? variantStandardPrices : original?.variantStandardPrices,
+          hasSizeChart,
+          priceLkr: price,
           priceDisplay: `LKR ${price.toLocaleString('en-LK')}`,
-          isAvailable: variants.some(v => v.price_minor > 0),
-          claimStatus: 'OFFICIAL PRE-ORDER', claimEligibility: 'Registered Catalyst delegates',
-          pickupLocation: 'Catalyst merchandise desk',
+          isAvailable: variants.some((v) => v.price_minor > 0),
+          claimStatus: original?.claimStatus || (p.category === 'MERCH PACKS' ? (ebLive ? 'EARLY BIRD BUNDLE' : 'OFFICIAL BUNDLE') : 'OFFICIAL PRE-ORDER'),
+          claimEligibility: original?.claimEligibility || 'Registered Catalyst delegates',
+          pickupLocation: original?.pickupLocation || 'Catalyst merchandise desk',
         } as MerchProduct;
       });
-      setProducts(current => JSON.stringify(current) === JSON.stringify(mapped) ? current : mapped);
+
+      setProducts((current) => (JSON.stringify(current) === JSON.stringify(mapped) ? current : mapped));
       setError('');
-    } catch (e) { setError(errorMessage(e)); setProducts([]); } finally { setLoading(false); }
+    } catch (e) {
+      setError(errorMessage(e));
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -59,11 +175,29 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     const focus = () => void refresh();
     window.addEventListener('focus', focus);
     const timer = window.setInterval(focus, 10000);
-    return () => { window.removeEventListener('focus', focus); window.clearInterval(timer); };
+    return () => {
+      window.removeEventListener('focus', focus);
+      window.clearInterval(timer);
+    };
   }, []);
 
+  const endMs = Date.parse(earlyBirdEndsAt);
+  const earlyBirdLive = earlyBirdActive && (!Number.isFinite(endMs) || Date.now() < endMs);
+
   return (
-    <CatalogContext.Provider value={{ products, comingSoon, merchPacksActive, loading, error, refresh }}>
+    <CatalogContext.Provider
+      value={{
+        products,
+        comingSoon,
+        merchPacksActive,
+        earlyBirdActive,
+        earlyBirdEndsAt,
+        earlyBirdLive,
+        loading,
+        error,
+        refresh,
+      }}
+    >
       {children}
     </CatalogContext.Provider>
   );

@@ -3,6 +3,7 @@ import { useCatalog } from '../context/CatalogContext';
 import ShopUnavailable from '../components/merch/ShopUnavailable';
 import Navbar from '../components/Navbar';
 import { MerchHero } from '../components/merch/MerchHero';
+import { MerchPacksShowcase } from '../components/merch/MerchPacksShowcase';
 import { MerchCollection } from '../components/merch/MerchCollection';
 import { MerchBrandStatement } from '../components/merch/MerchBrandStatement';
 import { CartDrawer } from '../components/merch/CartDrawer';
@@ -39,7 +40,10 @@ export const MerchPage: React.FC = () => {
         {/* Section A: Hero */}
         <MerchHero />
 
-        {/* Section B: Grid of Pieces */}
+        {/* Section B: Official Merch Packs & Early Bird Countdown */}
+        <MerchPacksShowcase />
+
+        {/* Section C: Grid of Pieces */}
         <MerchCollection />
 
         <WaveDivider />

@@ -1,6 +1,6 @@
 import { requireSupabase } from './supabase';
-import { requestOrderEmail } from './order-email';
-import { requestAcceptanceEmail } from './acceptance-email';
+import { requestOrderEmailResult } from './order-email';
+import { requestAcceptanceEmailResult } from './acceptance-email';
 import type { CartItem } from '../context/MerchContext';
 
 export async function submitRegistration(key: string, answers: Record<string, string>, file: File | null) {
@@ -30,24 +30,38 @@ export async function submitRegistration(key: string, answers: Record<string, st
   const registration = data as { id: string; reference: string };
   // The database queues the acknowledgement atomically with registration.
   // A mail failure must never turn a saved registration into a failed form.
-  void requestAcceptanceEmail(registration.id);
-  return registration;
+  const emailPromise = requestAcceptanceEmailResult(registration.id);
+  return { ...registration, emailPromise };
 }
 
 export type OrderQuote = { items: { variant_id: string; quantity: number }[]; totalMinor: number };
 export async function quoteOrder(cart: CartItem[]): Promise<OrderQuote> {
   if (!cart.length) throw new Error('Your bag is empty.');
   const db = requireSupabase();
-  const shop = await db.from('shop_settings').select('coming_soon').eq('id', true).single();
+  const shop = await db.from('shop_settings').select('*').eq('id', true).single();
   if (shop.error) throw shop.error;
-  if (shop.data.coming_soon) throw new Error('Merchandise is coming soon. Pre-orders are temporarily paused.');
-  const { data, error } = await db.from('product_variants').select('id,product_id,size,price_minor,products!inner(is_active)').in('product_id', cart.map(i => i.productId));
+  const settings = shop.data as Record<string, any>;
+  if (settings.coming_soon) throw new Error('Merchandise is coming soon. Pre-orders are temporarily paused.');
+  const endMs = settings.early_bird_ends_at ? Date.parse(settings.early_bird_ends_at) : NaN;
+  const earlyLive = (settings.early_bird_active ?? true) && (!Number.isFinite(endMs) || Date.now() < endMs);
+  const { data, error } = await db
+    .from('product_variants')
+    .select('*,products!inner(is_active)')
+    .in('product_id', cart.map(i => i.productId));
   if (error) throw error;
   let totalMinor = 0;
   const items = cart.map(item => {
-    const variant = data.find(v => v.product_id === item.productId && v.size === (item.size || ''));
+    const variant = data.find(v => v.product_id === item.productId && v.size === (item.size || '')) as
+      | (Record<string, any> & { id: string; price_minor: number; early_bird_price_minor?: number | null; standard_price_minor?: number | null })
+      | undefined;
     if (!variant || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) throw new Error(`${item.name}: this selection is unavailable.`);
-    totalMinor += variant.price_minor * item.quantity;
+    const unitMinor =
+      earlyLive && variant.early_bird_price_minor != null
+        ? variant.early_bird_price_minor
+        : !earlyLive && variant.standard_price_minor != null
+          ? variant.standard_price_minor
+          : variant.price_minor;
+    totalMinor += unitMinor * item.quantity;
     return { variant_id: variant.id, quantity: item.quantity };
   });
   return { items, totalMinor };
@@ -59,7 +73,10 @@ export async function placePreorder(key: string, quote: OrderQuote, file: File) 
   if (!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.type) || file.size < 1 || file.size > 5242880) throw new Error('Use a PDF, JPEG, PNG or WebP receipt up to 5 MB.');
   const previous = await db.from('orders').select('id,reference').eq('submission_key', key).maybeSingle();
   if (previous.error) throw previous.error;
-  if (previous.data) { void requestOrderEmail(previous.data.id, 'received'); return previous.data; }
+  if (previous.data) {
+    const emailPromise = requestOrderEmailResult(previous.data.id, 'received');
+    return { ...previous.data, emailPromise };
+  }
   const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
   const fileKey=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
   const storageKey = `${user.id}/${key}/${fileKey}`;
@@ -72,6 +89,6 @@ export async function placePreorder(key: string, quote: OrderQuote, file: File) 
   const {data,error} = await db.rpc('place_preorder', {p_key:key,p_items:quote.items,p_total:quote.totalMinor,p_receipt:{storage_key:storageKey,original_name:file.name}});
   if (error) throw error;
   const order = data as {id:string;reference:string};
-  void requestOrderEmail(order.id, 'received');
-  return order;
+  const emailPromise = requestOrderEmailResult(order.id, 'received');
+  return { ...order, emailPromise };
 }

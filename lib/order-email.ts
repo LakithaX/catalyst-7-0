@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { escapeHtml } from './acceptance-email.js';
+import { escapeHtml, logEmailFailure } from './acceptance-email.js';
 import { safeToRetry } from './send-acceptance-email.js';
 export type OrderEmailKind = 'received' | 'confirmed';
 type Item = { name: string; variant: string; size: string; quantity: number; unit_price_minor: number };
@@ -44,7 +44,11 @@ export async function sendOrderEmail(db: SupabaseClient, id: string, kind: Order
     const rendered = renderOrderEmail(job, origin);
     const result = await send({ ...rendered, to: job.recipient, messageId: `<catalyst-order-${kind}-${id}@${sender.split('@')[1]}>` });
     if (result.accepted.length) { status = 'sent'; messageId = result.messageId; } else status = 'failed';
-  } catch (error) { status = safeToRetry(error) ? 'failed' : 'uncertain'; }
+  } catch (error) {
+    logEmailFailure('sendOrderEmail:smtp', error);
+    status = safeToRetry(error) ? 'failed' : 'uncertain';
+  }
   const finish = await db.rpc('finish_order_email', { p_id: id, p_kind: kind, p_token: job.claim_token, p_status: status, p_message_id: messageId });
+  if (finish.error) logEmailFailure('sendOrderEmail:finish', finish.error);
   return { status: finish.error || !finish.data ? 'uncertain' as const : status };
 }

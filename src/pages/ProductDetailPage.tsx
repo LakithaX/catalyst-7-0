@@ -15,8 +15,11 @@ import {
   X,
   Check,
   ShoppingBag,
+  Ruler,
 } from 'lucide-react';
-import { MerchProduct } from '../data/merchProducts';
+import { MerchProduct, resolveVariantPrice } from '../data/merchProducts';
+import { parseFitSizeVariant, makeFitSizeVariant, TEE_SIZES, type TeeFit, type TeeSizeCode } from '../data/sizeCharts';
+import { SizeChartPanel } from '../components/merch/SizeChartPanel';
 import { useMerch } from '../context/MerchContext';
 import { useCatalog } from '../context/CatalogContext';
 import ShopUnavailable from '../components/merch/ShopUnavailable';
@@ -42,7 +45,9 @@ export const ProductDetailPage: React.FC = () => {
   const relatedProducts = products.filter(p => p.id !== productId).slice(0,3);
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [selectedFit, setSelectedFit] = useState<TeeFit>('regular');
   const [selectedSize, setSelectedSize] = useState<string | undefined>(undefined);
+  const [showSizeChart, setShowSizeChart] = useState(false);
   const [sizeError, setSizeError] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isClaimedEffect, setIsClaimedEffect] = useState(false);
@@ -55,6 +60,8 @@ export const ProductDetailPage: React.FC = () => {
   // Reset states when product changes
   useEffect(() => {
     setActiveImageIndex(0);
+    setSelectedFit('regular');
+    setShowSizeChart(false);
     setSizeError(false);
     setIsClaimedEffect(false);
     if (product?.options?.sizes && product.options.sizes.length === 1) {
@@ -136,7 +143,41 @@ export const ProductDetailPage: React.FC = () => {
   }
 
   const wishlisted = isWishlisted(product.id);
-  const requiresSize = Boolean(product.options?.sizes && product.options.sizes.length > 1);
+  const allSizes = product.options?.sizes || [];
+  const fitVariants = allSizes
+    .map((sz) => ({ raw: sz, parsed: parseFitSizeVariant(sz) }))
+    .filter((entry): entry is { raw: string; parsed: { fit: TeeFit; size: TeeSizeCode } } => entry.parsed !== null);
+  const hasFitSelection = fitVariants.length > 0;
+  const requiresSize = Boolean(allSizes.length > 1);
+
+  const selectedParsed = selectedSize ? parseFitSizeVariant(selectedSize) : null;
+  const currentFitVariantKey =
+    selectedSize ||
+    (hasFitSelection
+      ? fitVariants.find((v) => v.parsed.fit === selectedFit)?.raw
+      : allSizes[0]);
+
+  const activePriceLkr = resolveVariantPrice(product, currentFitVariantKey);
+  const activePriceDisplay = `LKR ${activePriceLkr.toLocaleString('en-LK')}`;
+  const activeStandardLkr =
+    currentFitVariantKey && product.variantStandardPrices ? product.variantStandardPrices[currentFitVariantKey] : undefined;
+
+  const fitRegularSample = fitVariants.find((v) => v.parsed.fit === 'regular')?.raw;
+  const fitOversizedSample = fitVariants.find((v) => v.parsed.fit === 'oversized')?.raw;
+  const regPrice = fitRegularSample ? resolveVariantPrice(product, fitRegularSample) : activePriceLkr;
+  const overPrice = fitOversizedSample ? resolveVariantPrice(product, fitOversizedSample) : activePriceLkr;
+
+  const chooseFit = (fit: TeeFit) => {
+    setSelectedFit(fit);
+    if (selectedParsed) {
+      const candidate = makeFitSizeVariant(fit, selectedParsed.size);
+      if (allSizes.includes(candidate)) {
+        setSelectedSize(candidate);
+      } else {
+        setSelectedSize(undefined);
+      }
+    }
+  };
 
   const handleAddToCart = () => {
     if (requiresSize && !selectedSize) {
@@ -197,7 +238,7 @@ export const ProductDetailPage: React.FC = () => {
             className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-widest text-[#736B63] transition-colors hover:text-[#C9362B]"
           >
             <ArrowLeft size={13} />
-            <span>ALL PIECES (9)</span>
+            <span>ALL PIECES ({products.length})</span>
           </Link>
           <NavCartButton />
           </div>
@@ -354,14 +395,21 @@ export const ProductDetailPage: React.FC = () => {
                   <Chars text={product.name} />
                 </h1>
                 <span className="relative shrink-0 self-start whitespace-nowrap rounded-md bg-[#C9362B] px-4 py-2 font-['Jansina','Bison',sans-serif] text-2xl font-black leading-none tracking-wider text-[#FFF1E4] shadow-[0_8px_22px_rgba(201,54,43,0.35)] sm:text-3xl xl:self-auto">
-                  {product.priceDisplay}
+                  {activePriceDisplay}
                 </span>
               </div>
 
               {/* Variant */}
-              <h2 className="brush-heading mb-6 font-['Jansina','Bison',sans-serif] text-2xl uppercase tracking-widest text-[#736B63] sm:text-3xl">
-                {product.variant}
-              </h2>
+              <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="brush-heading font-['Jansina','Bison',sans-serif] text-2xl uppercase tracking-widest text-[#736B63] sm:text-3xl">
+                  {product.variant}
+                </h2>
+                {activeStandardLkr && activeStandardLkr > activePriceLkr && (
+                  <span className="font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-wider text-[#B51E23]">
+                    Early Bird · Reg <s className="text-[#736B63]">LKR {activeStandardLkr.toLocaleString('en-LK')}</s>
+                  </span>
+                )}
+              </div>
 
               {/* Availability ticket */}
               <div className="relative mb-6 space-y-2.5 overflow-hidden rounded-2xl border border-[#252321]/15 bg-white p-5 text-xs shadow-[0_10px_30px_rgba(37,35,33,0.07)]">
@@ -377,7 +425,7 @@ export const ProductDetailPage: React.FC = () => {
                   <span className="font-['Montserrat',sans-serif] font-medium uppercase tracking-wider text-[#736B63]">
                     Price:
                   </span>
-                  <span className="font-mono text-sm font-bold text-[#C9362B]">{product.priceDisplay}</span>
+                  <span className="font-mono text-sm font-bold text-[#C9362B]">{activePriceDisplay}</span>
                 </div>
 
                 <div className="flex items-center justify-between">
@@ -405,43 +453,142 @@ export const ProductDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Size Selection (for Apparel) */}
-              {product.options?.sizes && (
-                <div ref={sizeRef} className="mb-6">
-                  <div className="mb-2 flex items-center justify-between">
-                    <label className="font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-[0.2em] text-[#252321]">
-                      SELECT SIZE:
-                    </label>
-                    {sizeError && (
-                      <span className="animate-pulse font-['Montserrat',sans-serif] text-[11px] font-bold tracking-wider text-[#C9362B]">
-                        Please choose a size
-                      </span>
-                    )}
-                  </div>
+              {/* Size Selection (Fit + Size for Tees/Packs, or standard single-dimension sizes) */}
+              {product.options?.sizes && product.options.sizes.length > 0 && (
+                <div ref={sizeRef} className="mb-6 space-y-4">
+                  {hasFitSelection ? (
+                    <>
+                      <div>
+                        <div className="mb-2 flex items-center justify-between">
+                          <label className="font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-[0.2em] text-[#252321]">
+                            1. SELECT FIT:
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setShowSizeChart((v) => !v)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-wider text-[#C9362B] underline underline-offset-4 hover:text-[#252321]"
+                          >
+                            <Ruler size={13} aria-hidden="true" />
+                            {showSizeChart ? 'Hide Size Chart' : 'Size Chart'}
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => chooseFit('regular')}
+                            className={`flex cursor-pointer flex-col items-center rounded-xl border-2 px-3 py-2.5 text-center transition-all ${
+                              selectedFit === 'regular'
+                                ? 'border-[#C9362B] bg-[#C9362B] text-white shadow-[0_6px_16px_rgba(201,54,43,0.3)]'
+                                : 'border-[#252321]/20 bg-white text-[#252321] hover:border-[#C9362B]'
+                            }`}
+                          >
+                            <span className="font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-wider">Regular Fit</span>
+                            <span className={`font-mono text-[11px] font-semibold ${selectedFit === 'regular' ? 'text-white/90' : 'text-[#736B63]'}`}>
+                              LKR {regPrice.toLocaleString('en-LK')}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => chooseFit('oversized')}
+                            className={`flex cursor-pointer flex-col items-center rounded-xl border-2 px-3 py-2.5 text-center transition-all ${
+                              selectedFit === 'oversized'
+                                ? 'border-[#C9362B] bg-[#C9362B] text-white shadow-[0_6px_16px_rgba(201,54,43,0.3)]'
+                                : 'border-[#252321]/20 bg-white text-[#252321] hover:border-[#C9362B]'
+                            }`}
+                          >
+                            <span className="font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-wider">Oversized Fit</span>
+                            <span className={`font-mono text-[11px] font-semibold ${selectedFit === 'oversized' ? 'text-white/90' : 'text-[#736B63]'}`}>
+                              LKR {overPrice.toLocaleString('en-LK')}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
 
-                  <div className="flex flex-wrap items-center gap-3">
-                    {product.options.sizes.map((size) => {
-                      const isSelected = selectedSize === size;
-                      return (
-                        <button
-                          key={size}
-                          onClick={() => {
-                            setSelectedSize(size);
-                            setSizeError(false);
-                          }}
-                          className={`h-12 min-w-[52px] cursor-pointer rounded-lg border-2 px-4 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
-                            isSelected
-                              ? '-translate-y-0.5 border-[#C9362B] bg-[#C9362B] text-white shadow-[0_8px_18px_rgba(201,54,43,0.4)]'
-                              : sizeError
-                                ? 'border-[#C9362B]/60 bg-white text-[#252321] hover:border-[#C9362B]'
-                                : 'border-[#252321]/20 bg-white text-[#252321] hover:-translate-y-0.5 hover:border-[#C9362B]'
-                          }`}
-                        >
-                          {size}
-                        </button>
-                      );
-                    })}
-                  </div>
+                      <div>
+                        <div className="mb-2 flex items-center justify-between">
+                          <label className="font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-[0.2em] text-[#252321]">
+                            2. SELECT SIZE:
+                          </label>
+                          {sizeError && (
+                            <span className="animate-pulse font-['Montserrat',sans-serif] text-[11px] font-bold tracking-wider text-[#C9362B]">
+                              Please choose a size
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          {TEE_SIZES.filter((sz) => allSizes.includes(makeFitSizeVariant(selectedFit, sz))).map((sz) => {
+                            const fullKey = makeFitSizeVariant(selectedFit, sz);
+                            const isSelected = selectedSize === fullKey;
+                            return (
+                              <button
+                                key={fullKey}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedSize(fullKey);
+                                  setSizeError(false);
+                                }}
+                                className={`h-11 min-w-[50px] cursor-pointer rounded-lg border-2 px-3.5 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
+                                  isSelected
+                                    ? '-translate-y-0.5 border-[#C9362B] bg-[#C9362B] text-white shadow-[0_8px_18px_rgba(201,54,43,0.4)]'
+                                    : sizeError
+                                      ? 'border-[#C9362B]/60 bg-white text-[#252321] hover:border-[#C9362B]'
+                                      : 'border-[#252321]/20 bg-white text-[#252321] hover:-translate-y-0.5 hover:border-[#C9362B]'
+                                }`}
+                              >
+                                {sz}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {showSizeChart && (
+                        <SizeChartPanel
+                          fit={selectedFit}
+                          onFitChange={chooseFit}
+                          selectedSize={selectedParsed?.size}
+                          compact
+                        />
+                      )}
+                    </>
+                  ) : (
+                    <div>
+                      <div className="mb-2 flex items-center justify-between">
+                        <label className="font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-[0.2em] text-[#252321]">
+                          SELECT SIZE:
+                        </label>
+                        {sizeError && (
+                          <span className="animate-pulse font-['Montserrat',sans-serif] text-[11px] font-bold tracking-wider text-[#C9362B]">
+                            Please choose a size
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        {product.options.sizes.map((size) => {
+                          const isSelected = selectedSize === size;
+                          return (
+                            <button
+                              key={size}
+                              onClick={() => {
+                                setSelectedSize(size);
+                                setSizeError(false);
+                              }}
+                              className={`h-12 min-w-[52px] cursor-pointer rounded-lg border-2 px-4 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
+                                isSelected
+                                  ? '-translate-y-0.5 border-[#C9362B] bg-[#C9362B] text-white shadow-[0_8px_18px_rgba(201,54,43,0.4)]'
+                                  : sizeError
+                                    ? 'border-[#C9362B]/60 bg-white text-[#252321] hover:border-[#C9362B]'
+                                    : 'border-[#252321]/20 bg-white text-[#252321] hover:-translate-y-0.5 hover:border-[#C9362B]'
+                              }`}
+                            >
+                              {size}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -512,7 +659,7 @@ export const ProductDetailPage: React.FC = () => {
               to="/merch"
               className="font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-widest text-[#C9362B] transition-colors hover:text-[#9E171C]"
             >
-              VIEW ALL (9) →
+              VIEW ALL ({products.length}) →
             </Link>
           </div>
 
@@ -540,7 +687,7 @@ export const ProductDetailPage: React.FC = () => {
                   {product.name}
                 </p>
                 <p className="font-['Jansina','Bison',sans-serif] text-lg font-black leading-tight tracking-wider text-[#C9362B]">
-                  {product.priceDisplay}
+                  {activePriceDisplay}
                 </p>
               </div>
               <button

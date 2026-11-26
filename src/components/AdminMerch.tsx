@@ -3,17 +3,27 @@ import { Plus, Package, ArrowLeft, Save } from 'lucide-react';
 import { supabase, requireSupabase, errorMessage } from '../lib/supabase';
 import AdminBankSettings from './AdminBankSettings';
 import { useCatalog } from '../context/CatalogContext';
+import { DEFAULT_EARLY_BIRD_END } from '../data/merchPacks';
 
 type Variant = { id: string; size: string; sku: string; price_minor: number };
 type Product = { id: string; name: string; variant_label: string; category: string; description: string; image_url: string; is_active: boolean; product_variants: Variant[] };
 const empty = { id: '', name: '', variant_label: '', category: 'APPAREL', description: '', image_url: '', is_active: false };
-const categories = ['APPAREL', 'ACCESSORIES', 'COLLECTIBLES', 'SPECIAL SERIES'];
+const categories = ['MERCH PACKS', 'APPAREL', 'ACCESSORIES', 'COLLECTIBLES', 'SPECIAL SERIES'];
+
+function toDatetimeLocalValue(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?: () => void; readOnly?: boolean }) {
   const { refresh } = useCatalog();
   const [products, setProducts] = useState<Product[]>([]);
   const [comingSoon, setComingSoon] = useState(false);
   const [merchPacksActive, setMerchPacksActive] = useState(true);
+  const [earlyBirdActive, setEarlyBirdActive] = useState(true);
+  const [earlyBirdEndInput, setEarlyBirdEndInput] = useState(() => toDatetimeLocalValue(DEFAULT_EARLY_BIRD_END));
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -50,13 +60,16 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
     try {
       const [p, s] = await Promise.all([
         supabase.from('products').select('*,product_variants(*)').order('name'),
-        supabase.from('shop_settings').select('coming_soon,merch_packs_active').eq('id', true).single(),
+        supabase.from('shop_settings').select('*').eq('id', true).single(),
       ]);
       if (p.error) throw p.error;
       if (s.error) throw s.error;
+      const settings = s.data as Record<string, any>;
       setProducts(p.data);
-      setComingSoon(s.data.coming_soon);
-      setMerchPacksActive(s.data.merch_packs_active ?? true);
+      setComingSoon(Boolean(settings.coming_soon));
+      setMerchPacksActive(settings.merch_packs_active ?? true);
+      setEarlyBirdActive(settings.early_bird_active ?? true);
+      setEarlyBirdEndInput(toDatetimeLocalValue(settings.early_bird_ends_at || DEFAULT_EARLY_BIRD_END));
       setReady(true);
     } catch (e) { setError(errorMessage(e)); }
   }
@@ -88,6 +101,21 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
       setMessage(!merchPacksActive
         ? 'Merch Packs section is now visible on the home page.'
         : 'Merch Packs section is now hidden from the home page.');
+    });
+  }
+
+  async function saveEarlyBird(nextActive: boolean, localDateStr: string) {
+    await run(async () => {
+      const parsed = new Date(localDateStr);
+      if (Number.isNaN(parsed.getTime())) throw new Error('Choose a valid early-bird end date and time.');
+      const { error } = await requireSupabase().rpc('admin_early_bird_settings', {
+        p_active: nextActive,
+        p_ends_at: parsed.toISOString(),
+      });
+      if (error) throw error;
+      setMessage(nextActive
+        ? 'Early-bird offer and pack pricing updated.'
+        : 'Early-bird offer turned off. Standard pack pricing is now active.');
     });
   }
 
@@ -170,6 +198,52 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
           className={`admin-shop-switch ${!merchPacksActive ? 'on' : ''}`}
           disabled={readOnly || !ready || busy}
           onClick={() => void toggleMerchPacks()}>
+          <span />
+        </button>
+      </div>
+
+      {/* EARLY BIRD OFFER & COUNTDOWN */}
+      <div className="admin-shop-control" style={{ flexWrap: 'wrap', gap: 16 }}>
+        <div style={{ flex: '1 1 280px' }}>
+          <span className="admin-eyebrow">EARLY BIRD OFFER &amp; COUNTDOWN</span>
+          <h2>{earlyBirdActive ? 'Early-bird bundle prices are active' : 'Early-bird offer is off'}</h2>
+          <p>{earlyBirdActive
+            ? 'The 10-day countdown and discounted Early Bird pack prices apply across the home popup, home section, and /merch store until the end date.'
+            : 'Standard pack prices are shown everywhere and the countdown is hidden.'}</p>
+          <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+            <label style={{ fontSize: 12, fontWeight: 600 }}>
+              Ends at:{' '}
+              <input
+                type="datetime-local"
+                readOnly={readOnly}
+                disabled={readOnly || !ready || busy}
+                value={earlyBirdEndInput}
+                onChange={e => setEarlyBirdEndInput(e.target.value)}
+                style={{ marginLeft: 6, padding: '6px 10px', borderRadius: 8, border: '1px solid #d5cab9', background: '#fff' }}
+              />
+            </label>
+            {!readOnly && (
+              <>
+                <button type="button" disabled={!ready || busy} onClick={() => void saveEarlyBird(earlyBirdActive, earlyBirdEndInput)}
+                  style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid #252321', background: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                  Save end date
+                </button>
+                <button type="button" disabled={!ready || busy} onClick={() => {
+                  const tenDays = toDatetimeLocalValue(new Date(Date.now() + 10 * 86400 * 1000).toISOString());
+                  setEarlyBirdEndInput(tenDays);
+                  void saveEarlyBird(true, tenDays);
+                }}
+                  style={{ padding: '6px 14px', borderRadius: 8, border: 'none', background: '#B51E23', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                  Reset to +10 days
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        <button type="button" role="switch" aria-checked={earlyBirdActive} aria-label="Toggle Early Bird offer"
+          className={`admin-shop-switch ${earlyBirdActive ? 'on' : ''}`}
+          disabled={readOnly || !ready || busy}
+          onClick={() => void saveEarlyBird(!earlyBirdActive, earlyBirdEndInput)}>
           <span />
         </button>
       </div>

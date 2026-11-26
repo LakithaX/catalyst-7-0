@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, ArrowUpRight, Sparkles } from 'lucide-react';
 import { MerchProduct } from '../../data/merchProducts';
+import { parseFitSizeVariant } from '../../data/sizeCharts';
 import { useMerch } from '../../context/MerchContext';
 
 interface MerchProductCardProps {
@@ -94,7 +95,9 @@ export const MerchProductCard: React.FC<MerchProductCardProps> = ({ product }) =
               {product.name}
             </h3>
             <span className="font-['Bison',sans-serif] text-xl sm:text-2xl font-black text-[#C9362B] tracking-wider whitespace-nowrap">
-              {product.priceDisplay}
+              {product.variantPrices && Object.keys(product.variantPrices).length > 1 && new Set(Object.values(product.variantPrices)).size > 1
+                ? `FROM ${product.priceDisplay}`
+                : product.priceDisplay}
             </span>
           </div>
           <p className="font-mono text-xs text-[#736B63] uppercase tracking-wider mb-2 font-medium">
@@ -104,7 +107,11 @@ export const MerchProductCard: React.FC<MerchProductCardProps> = ({ product }) =
 
         <div className="pt-3 border-t border-[#252321]/10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-['Montserrat',sans-serif]">
           <span className="text-[#736B63] tracking-wider uppercase font-semibold">
-            {product.options?.sizes ? `SIZES: ${product.options.sizes.join(' · ')}` : 'STANDARD FIT'}
+            {product.options?.sizes?.length
+              ? product.options.sizes.some((sz) => parseFitSizeVariant(sz) !== null)
+                ? 'XS – 3XL · REG / OVERSIZED'
+                : `SIZES: ${product.options.sizes.join(' · ')}`
+              : 'STANDARD FIT'}
           </span>
 
           <span className="text-[#C9362B] tracking-widest uppercase font-bold flex items-center gap-1">
