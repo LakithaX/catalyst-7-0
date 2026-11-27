@@ -19,7 +19,7 @@ export function createOrderEmailHandler(clientFactory: typeof createClient = cre
   try {
     const db = clientFactory(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: auth, error: authError } = await db.auth.getUser(authorization.slice(7));
-    if (authError || !auth.user || auth.user.is_anonymous) return respond(401, { error: 'Your session expired. Sign in again.' });
+    if (authError || !auth.user) return respond(401, { error: 'Your session expired. Refresh and try again.' });
     const body = await readJsonBody(req, respond);
     if (body === undefined) return;
     const id = (body as { orderId?: unknown } | null)?.orderId;

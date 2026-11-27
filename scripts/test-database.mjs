@@ -321,8 +321,27 @@ await db.query("update public.registrations set personal_email='merch-returning@
 await identity(admin);await db.query('select public.admin_shop_settings(false)');
 await identity(anonymous);await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({is_anonymous:true})]);
 const merchKey='60000000-0000-4000-8000-000000000001';
-await denied(()=>db.query('select public.place_preorder($1,$2,$3,null)',[merchKey,items,variant.price_minor*2]),/Verify your personal registration email/);
-await denied(()=>db.query('select private.place_preorder($1,$2,$3,null)',[merchKey,items,variant.price_minor*2]),/permission denied/);
+await denied(()=>db.query('select public.place_preorder($1,$2,$3,null)',[merchKey,items,variant.price_minor*2]),/Upload a PDF/);
+await denied(()=>db.query('select private.place_preorder($1,$2,$3,null)',[merchKey,items,variant.price_minor*2]),/permission denied|does not exist/);
+// Any non-registered guest buyer (anonymous session, no registration row) can pre-order merch with valid buyer details.
+await db.exec('reset role');
+const guestUser='60000000-0000-4000-8000-000000000099';
+await db.query("insert into auth.users(id,is_anonymous) values($1,true)",[guestUser]);
+await identity(guestUser);await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({is_anonymous:true})]);
+const guestKey='60000000-0000-4000-8000-000000000098';
+const guestReceipt=guestUser+'/'+guestKey+'/receipt.pdf';
+await db.query("insert into storage.objects(bucket_id,name,metadata) values('payment-receipts',$1,$2)",[guestReceipt,JSON.stringify({size:100,mimetype:'application/pdf'})]);
+await denied(()=>db.query('select public.place_preorder($1,$2,$3,$4,$5)',[guestKey,items,variant.price_minor*2,JSON.stringify({storage_key:guestReceipt,original_name:'receipt.pdf'}),JSON.stringify({name:'A',email:'guest@example.test',phone:'0771234567'})]),/Enter your full name/);
+await denied(()=>db.query('select public.place_preorder($1,$2,$3,$4,$5)',[guestKey,items,variant.price_minor*2,JSON.stringify({storage_key:guestReceipt,original_name:'receipt.pdf'}),JSON.stringify({name:'Guest Buyer',email:'not-an-email',phone:'0771234567'})]),/Enter a valid email/);
+const guestOrder=(await db.query('select public.place_preorder($1,$2,$3,$4,$5) result',[guestKey,items,variant.price_minor*2,JSON.stringify({storage_key:guestReceipt,original_name:'receipt.pdf'}),JSON.stringify({name:'Guest Buyer',email:'guest@example.test',phone:'0771234567',delegate_reference:'OPTIONAL-REF'})])).rows[0].result;
+assert.equal((await db.query('select registration_id from public.orders where id=$1',[guestOrder.id])).rows[0].registration_id,null);checks++;
+assert.equal((await db.query('select customer_email from public.orders where id=$1',[guestOrder.id])).rows[0].customer_email,'guest@example.test');checks++;
+await identity(other);assert.equal((await db.query('select * from public.orders where id=$1',[guestOrder.id])).rows.length,0);checks++;
+await identity(admin);
+assert.equal((await db.query("select recipient from public.order_emails where order_id=$1 and kind='received'",[guestOrder.id])).rows[0].recipient,'guest@example.test');checks++;
+await db.query('select public.admin_review_receipt($1,true)',[guestOrder.id]);
+assert.equal((await db.query("select recipient from public.order_emails where order_id=$1 and kind='confirmed'",[guestOrder.id])).rows[0].recipient,'guest@example.test');checks++;
+// Registered delegates linked on another device still keep registration_id on their orders.
 await db.exec('reset role');
 const verified='60000000-0000-4000-8000-000000000002';
 await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'merch-returning@example.test',now())",[verified]);
@@ -355,19 +374,11 @@ await identity(null,'service_role');
 const confirmedClaim=(await db.query("select * from public.claim_order_email($1,'confirmed')",[merch.id])).rows[0];
 await db.query("select public.finish_order_email($1,'confirmed',$2,'uncertain')",[merch.id,confirmedClaim.claim_token]);
 assert.equal((await db.query("select * from public.claim_order_email($1,'confirmed')",[merch.id])).rows.length,0);checks++;
-// An email mismatch and unconfirmed identity cannot place another order.
+// Unregistered or unverified users with explicit buyer details can still place merch orders; missing details without registration fail.
 await db.exec('reset role');await db.query("update auth.users set email='different@example.test' where id=$1",[verified]);
+await db.query("update public.registrations set status='rejected' where id=$1",[anonRegistration.id]);
 await identity(verified);
-await denied(()=>db.query('select public.place_preorder($1,$2,$3,null)',[newKey,items,variant.price_minor*2]),/Verify your personal registration email/);
-await db.exec('reset role');await db.query("update auth.users set email='merch-returning@example.test',email_confirmed_at=null where id=$1",[verified]);
-await identity(verified);
-await denied(()=>db.query('select public.place_preorder($1,$2,$3,null)',[newKey,items,variant.price_minor*2]),/Verify your personal registration email/);
-await denied(()=>db.query('select public.link_registration_to_verified_email()'),/Verify your personal email/);
-await db.exec('reset role');await db.query('update auth.users set email_confirmed_at=now() where id=$1',[verified]);
-// A later registration rejection prevents new orders even for a verified owner.
-await db.exec('reset role');await db.query("update public.registrations set status='rejected' where id=$1",[anonRegistration.id]);
-await identity(verified);
-await denied(()=>db.query('select public.place_preorder($1,$2,$3,null)',[newKey,items,variant.price_minor*2]),/Verify your personal registration email/);
+await denied(()=>db.query('select public.place_preorder($1,$2,$3,$4)',[newKey,items,variant.price_minor*2,JSON.stringify({storage_key:merchReceipt,original_name:'receipt.pdf'})]),/Enter your full name before ordering/);
 // Partner logos are public, but only the active admin can upload them.
 await identity(admin);
 const logoKey=admin+'/test-logo.png';

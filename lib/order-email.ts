@@ -24,9 +24,11 @@ export async function canRequestOrderEmail(db: SupabaseClient, userId: string, o
   const membership = await db.from('admin_memberships').select('role,is_active').eq('user_id', userId).maybeSingle();
   if (membership.error) throw membership.error;
   if (membership.data?.is_active && membership.data.role === 'admin') return true;
-  const order = await db.from('orders').select('registration_id').eq('id', orderId).maybeSingle();
+  const order = await db.from('orders').select('user_id,registration_id').eq('id', orderId).maybeSingle();
   if (order.error) throw order.error;
   if (!order.data) return false;
+  if (order.data.user_id === userId) return true;
+  if (!order.data.registration_id) return false;
   const registration = await db.from('registrations').select('user_id').eq('id', order.data.registration_id).maybeSingle();
   if (registration.error) throw registration.error;
   return registration.data?.user_id === userId;

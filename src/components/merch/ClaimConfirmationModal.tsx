@@ -14,8 +14,6 @@ import {
   ArrowLeft,
   ArrowRight,
 } from 'lucide-react';
-import EmailSignIn, { useSession } from '../EmailSignIn';
-import { Link } from 'react-router-dom';
 import { useCatalog } from '../../context/CatalogContext';
 import { requireSupabase, errorMessage } from '../../lib/supabase';
 import { quoteOrder, placePreorder, type OrderQuote } from '../../lib/booking';
@@ -97,10 +95,8 @@ export const ClaimConfirmationModal: React.FC = () => {
   const [step, setStep] = useState<Step>(1);
   const orderKey = useRef(crypto.randomUUID());
   const inFlight = useRef(false);
-  const {session} = useSession();
   const {comingSoon} = useCatalog();
   const [quote,setQuote] = useState<OrderQuote|null>(null);
-  const [delegateReady,setDelegateReady] = useState(false);
   const [BANK,setBank] = useState({bank:'',accountName:'',accountNumber:'',branch:''});
   const [reference, setReference] = useState('');
 
@@ -139,25 +135,28 @@ export const ClaimConfirmationModal: React.FC = () => {
   useEffect(() => {
     if (!isClaimModalOpen || isSuccess) return;
     let active=true;
-    setQuote(null);setDelegateReady(false);setSubmitError('');setName('');setEmail('');setPhone('');setDelegateId('');setStep(1);
+    setQuote(null);setSubmitError('');setStep(1);
     async function prepare(){
       try {
         const db=requireSupabase();
         const bank=await db.from('shop_settings').select('bank_name,account_name,account_number,bank_branch').eq('id',true).single();
         if(bank.error)throw bank.error;
         if(active)setBank({bank:bank.data.bank_name,accountName:bank.data.account_name,accountNumber:bank.data.account_number,branch:bank.data.bank_branch});
-        if(!session || session.user.is_anonymous)return;
-        const linked=await db.rpc('link_registration_to_verified_email');
-        if(linked.error)throw linked.error;
-        const registration=await db.from('registrations').select('full_name,personal_email,phone,reference,status').eq('user_id',session.user.id).maybeSingle();
-        if(registration.error)throw registration.error;
-        if(!registration.data || !['pending','approved'].includes(registration.data.status))throw new Error('Complete an active Catalyst registration before pre-ordering.');
         const current=await quoteOrder(cartItems);
-        if(active){setName(registration.data.full_name);setEmail(registration.data.personal_email);setPhone(registration.data.phone);setDelegateId(registration.data.reference);setDelegateReady(true);setQuote(current);}
+        if(active)setQuote(current);
+        const {data:{session:existingSession}}=await db.auth.getSession();
+        if(!existingSession)return;
+        const registration=await db.from('registrations').select('full_name,personal_email,phone,reference,status').eq('user_id',existingSession.user.id).maybeSingle();
+        if(!registration.error && registration.data && ['pending','approved'].includes(registration.data.status) && active){
+          setName(prev=>prev||registration.data!.full_name||'');
+          setEmail(prev=>prev||registration.data!.personal_email||'');
+          setPhone(prev=>prev||registration.data!.phone||'');
+          setDelegateId(prev=>prev||registration.data!.reference||'');
+        }
       }catch(e){if(active)setSubmitError(errorMessage(e));}
     }
     void prepare();return()=>{active=false;};
-  },[isClaimModalOpen,session?.user.id,cartItems,isSuccess]);
+  },[isClaimModalOpen,cartItems,isSuccess]);
 
   // free the preview image when it is replaced / removed / the modal unmounts
   useEffect(() => {
@@ -232,7 +231,7 @@ export const ClaimConfirmationModal: React.FC = () => {
 
   const goToPayment = (e: React.FormEvent) => {
     e.preventDefault();
-    if (cartItems.length === 0 || !quote || !delegateReady || !session || comingSoon) return;
+    if (cartItems.length === 0 || !quote || comingSoon) return;
     if (!BANK.bank || !BANK.accountName || !BANK.accountNumber) {setSubmitError('Bank details have not been configured. Pre-orders will open once payment instructions are ready.');return;}
     if (validateDetails()) setStep(2);
   };
@@ -311,11 +310,11 @@ export const ClaimConfirmationModal: React.FC = () => {
       setReceiptError('Please upload your payment receipt to place the order.');
       return;
     }
-    if(inFlight.current || !session || !quote || !delegateReady || comingSoon)return;
+    if(inFlight.current || !quote || comingSoon)return;
     inFlight.current=true;setSubmitting(true);setSubmitError('');
     try {
       const file=new File([receipt.blob],receipt.name,{type:receipt.type});
-      const result=await placePreorder(orderKey.current,quote,file);
+      const result=await placePreorder(orderKey.current,quote,file,{name,email,phone,delegateReference:delegateId});
       setOrderId(result.id);
       setSubmittedEmail(email.trim());
       setEmailState('sending');
@@ -430,8 +429,6 @@ export const ClaimConfirmationModal: React.FC = () => {
                   </div>
                 ) : step === 1 ? (<>
                   {/* ======================= STEP 1 ======================= */}
-                  <EmailSignIn />
-                  {!delegateReady && session && !session.user.is_anonymous && <p className="mb-4 text-sm text-[#9e2722]">No active Catalyst registration matches <span className="font-semibold">{session.user.email}</span>. Click Sign out above and verify the personal email from your registration, or <Link to="/register" onClick={handleClose} className="underline">register for Catalyst</Link>.</p>}
                   {submitError && <p role="alert" className="mb-4 text-sm text-[#9e2722]">{submitError}</p>}
                   <form onSubmit={goToPayment} noValidate className="space-y-4">
                     <Field id="co-name" label="Full name" error={errors.name}>
@@ -441,7 +438,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                         autoComplete="name"
                         autoFocus
                         placeholder="e.g. Kasun Perera"
-                        readOnly value={name}
+                        value={name}
                         onChange={(e) => setName(e.target.value)}
                         aria-invalid={!!errors.name}
                         aria-describedby={errors.name ? 'co-name-error' : undefined}
@@ -449,14 +446,14 @@ export const ClaimConfirmationModal: React.FC = () => {
                       />
                     </Field>
 
-                    <Field id="co-email" label="Email" error={errors.email} hint="Email from your verified registration.">
+                    <Field id="co-email" label="Email" error={errors.email} hint="We’ll send your order confirmation and payment updates here.">
                       <input
                         id="co-email"
                         type="email"
                         inputMode="email"
                         autoComplete="email"
                         placeholder="you@example.com"
-                        readOnly value={email}
+                        value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         aria-invalid={!!errors.email}
                         aria-describedby={errors.email ? 'co-email-error' : 'co-email-hint'}
@@ -471,7 +468,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                         inputMode="tel"
                         autoComplete="tel"
                         placeholder="077 123 4567"
-                        readOnly value={phone}
+                        value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         aria-invalid={!!errors.phone}
                         aria-describedby={errors.phone ? 'co-phone-error' : 'co-phone-hint'}
@@ -479,13 +476,13 @@ export const ClaimConfirmationModal: React.FC = () => {
                       />
                     </Field>
 
-                    <Field id="co-delegate" label="Delegate reference" hint="Linked automatically to your verified registration.">
+                    <Field id="co-delegate" label="Delegate reference (optional)" hint="Optional — enter your Catalyst reference if you registered as a delegate.">
                       <input
                         id="co-delegate"
                         type="text"
                         autoComplete="off"
-                        placeholder="e.g. SLIIT-DEL-2026"
-                        readOnly value={delegateId}
+                        placeholder="e.g. CAT-XXXXXX (optional)"
+                        value={delegateId}
                         onChange={(e) => setDelegateId(e.target.value)}
                         aria-describedby="co-delegate-hint"
                         className={`${inputBase} border-[#E5DDD0] focus:border-[#C9362B]`}
@@ -527,8 +524,8 @@ export const ClaimConfirmationModal: React.FC = () => {
                       </button>
                       <button
                         type="submit"
-                        disabled={!quote || !delegateReady || !session || submitting}
-                        className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C9362B] px-4 py-3 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-widest text-white shadow-[0_4px_16px_rgba(201,54,43,0.3)] transition-all hover:bg-[#9E171C]"
+                        disabled={!quote || submitting}
+                        className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C9362B] px-4 py-3 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-widest text-white shadow-[0_4px_16px_rgba(201,54,43,0.3)] transition-all hover:bg-[#9E171C] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <span>Continue</span>
                         <ArrowRight size={14} />
@@ -693,7 +690,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={submitOrder}
-                        disabled={submitting || processing || !quote || !delegateReady || !session || comingSoon}
+                        disabled={submitting || processing || !quote || comingSoon}
                         className="flex flex-[1.4] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C9362B] px-4 py-3 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-widest text-white shadow-[0_4px_16px_rgba(201,54,43,0.3)] transition-all hover:bg-[#9E171C] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {submitting ? (

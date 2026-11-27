@@ -66,10 +66,22 @@ export async function quoteOrder(cart: CartItem[]): Promise<OrderQuote> {
   });
   return { items, totalMinor };
 }
-export async function placePreorder(key: string, quote: OrderQuote, file: File) {
+export type OrderCustomer = {
+  name: string;
+  email: string;
+  phone: string;
+  delegateReference?: string;
+};
+
+export async function placePreorder(key: string, quote: OrderQuote, file: File, customer: OrderCustomer) {
   const db = requireSupabase();
-  const { data: { user }, error: authError } = await db.auth.getUser();
-  if (authError || !user || user.is_anonymous) throw new Error('Verify your registration email first.');
+  const { data: { user: existingUser } } = await db.auth.getUser();
+  let user = existingUser;
+  if (!user) {
+    const { data, error } = await db.auth.signInAnonymously();
+    if (error || !data.user) throw new Error(error?.message || 'Could not start checkout session. Please try again.');
+    user = data.user;
+  }
   if (!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.type) || file.size < 1 || file.size > 5242880) throw new Error('Use a PDF, JPEG, PNG or WebP receipt up to 5 MB.');
   const previous = await db.from('orders').select('id,reference').eq('submission_key', key).maybeSingle();
   if (previous.error) throw previous.error;
@@ -86,7 +98,18 @@ export async function placePreorder(key: string, quote: OrderQuote, file: File) 
     const upload = await db.storage.from('payment-receipts').upload(storageKey, file, {contentType:file.type, upsert:false});
     if (upload.error) throw upload.error;
   }
-  const {data,error} = await db.rpc('place_preorder', {p_key:key,p_items:quote.items,p_total:quote.totalMinor,p_receipt:{storage_key:storageKey,original_name:file.name}});
+  const {data,error} = await db.rpc('place_preorder', {
+    p_key:key,
+    p_items:quote.items,
+    p_total:quote.totalMinor,
+    p_receipt:{storage_key:storageKey,original_name:file.name},
+    p_customer:{
+      name: customer.name.trim(),
+      email: customer.email.trim(),
+      phone: customer.phone.trim(),
+      delegate_reference: customer.delegateReference?.trim() || null,
+    },
+  });
   if (error) throw error;
   const order = data as {id:string;reference:string};
   const emailPromise = requestOrderEmailResult(order.id, 'received');

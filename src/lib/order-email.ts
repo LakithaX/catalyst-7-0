@@ -17,7 +17,7 @@ class OrderEmailHttpError extends Error {
 
 export async function dispatchOrderEmail(orderId: string, kind: OrderEmailKind): Promise<OrderEmailStatus> {
   const { data, error } = await requireSupabase().auth.getSession();
-  if (error || !data.session || data.session.user.is_anonymous) throw new OrderEmailHttpError(401, 'Verify your registration email before continuing.');
+  if (error || !data.session) throw new OrderEmailHttpError(401, 'Your session expired. Refresh the page and try again.');
   const response = await fetch('/api/order-email', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session.access_token}` },
     body: JSON.stringify({ orderId, kind }), signal: AbortSignal.timeout(45000),
