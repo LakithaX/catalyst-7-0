@@ -51,10 +51,32 @@ export async function quoteOrder(cart: CartItem[]): Promise<OrderQuote> {
   if (error) throw error;
   let totalMinor = 0;
   const items = cart.map(item => {
-    const variant = data.find(v => v.product_id === item.productId && v.size === (item.size || '')) as
-      | (Record<string, any> & { id: string; price_minor: number; early_bird_price_minor?: number | null; standard_price_minor?: number | null })
-      | undefined;
-    if (!variant || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) throw new Error(`${item.name}: this selection is unavailable.`);
+    const productVariants = data.filter(
+      v => v.product_id === item.productId && (v as Record<string, any>).products?.is_active !== false
+    ) as (Record<string, any> & {
+      id: string;
+      size: string;
+      price_minor: number;
+      early_bird_price_minor?: number | null;
+      standard_price_minor?: number | null;
+    })[];
+    const wantedSize = item.size || '';
+    const normalizedWanted = wantedSize.trim().toLowerCase();
+    const variant =
+      productVariants.find(v => v.size === wantedSize) ||
+      productVariants.find(v => (v.size || '').trim().toLowerCase() === normalizedWanted) ||
+      (productVariants.length === 1 && (!wantedSize || wantedSize === 'ONE SIZE') && (!productVariants[0].size || productVariants[0].size.trim().toUpperCase().startsWith('ONE SIZE'))
+        ? productVariants[0]
+        : undefined);
+    if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
+      throw new Error(`${item.name}: enter a quantity between 1 and 100.`);
+    }
+    if (!productVariants.length) {
+      throw new Error(`${item.name} is not active in the live store catalog yet. Apply the latest Supabase catalog migration or enable it in Admin.`);
+    }
+    if (!variant) {
+      throw new Error(`${item.name} (${wantedSize || 'selected option'}): this size is unavailable. Remove and re-add it from the shop.`);
+    }
     const unitMinor =
       earlyLive && variant.early_bird_price_minor != null
         ? variant.early_bird_price_minor

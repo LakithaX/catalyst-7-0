@@ -103,7 +103,6 @@ export const ClaimConfirmationModal: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [delegateId, setDelegateId] = useState('');
   const [errors, setErrors] = useState<Errors>({});
 
   const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -129,7 +128,8 @@ export const ClaimConfirmationModal: React.FC = () => {
   }, []);
 
   const dialogRef = useRef<HTMLDivElement>(null);
-  const totalLkr = quote ? quote.totalMinor / 100 : 0;
+  const cartFallbackTotal = cartItems.reduce((sum, item) => sum + (item.priceLkr ?? 0) * item.quantity, 0);
+  const totalLkr = quote ? quote.totalMinor / 100 : cartFallbackTotal;
   const totalQty = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
@@ -146,12 +146,11 @@ export const ClaimConfirmationModal: React.FC = () => {
         if(active)setQuote(current);
         const {data:{session:existingSession}}=await db.auth.getSession();
         if(!existingSession)return;
-        const registration=await db.from('registrations').select('full_name,personal_email,phone,reference,status').eq('user_id',existingSession.user.id).maybeSingle();
+        const registration=await db.from('registrations').select('full_name,personal_email,phone,status').eq('user_id',existingSession.user.id).maybeSingle();
         if(!registration.error && registration.data && ['pending','approved'].includes(registration.data.status) && active){
           setName(prev=>prev||registration.data!.full_name||'');
           setEmail(prev=>prev||registration.data!.personal_email||'');
           setPhone(prev=>prev||registration.data!.phone||'');
-          setDelegateId(prev=>prev||registration.data!.reference||'');
         }
       }catch(e){if(active)setSubmitError(errorMessage(e));}
     }
@@ -186,7 +185,6 @@ export const ClaimConfirmationModal: React.FC = () => {
         setName('');
         setEmail('');
         setPhone('');
-        setDelegateId('');
         setReceipt(null);
         orderKey.current=crypto.randomUUID();setReference('');
         setOrderId('');
@@ -314,7 +312,7 @@ export const ClaimConfirmationModal: React.FC = () => {
     inFlight.current=true;setSubmitting(true);setSubmitError('');
     try {
       const file=new File([receipt.blob],receipt.name,{type:receipt.type});
-      const result=await placePreorder(orderKey.current,quote,file,{name,email,phone,delegateReference:delegateId});
+      const result=await placePreorder(orderKey.current,quote,file,{name,email,phone});
       setOrderId(result.id);
       setSubmittedEmail(email.trim());
       setEmailState('sending');
@@ -366,7 +364,7 @@ export const ClaimConfirmationModal: React.FC = () => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 max-h-[92vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[#E5DDD0] bg-[#FAF6EE] p-5 text-[#252321] shadow-2xl sm:p-8"
+            className="relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[#E5DDD0] bg-[#FAF6EE] p-5 text-[#252321] shadow-2xl sm:p-8"
           >
             {/* Corner Decorative Seal */}
             <div className="pointer-events-none absolute right-0 top-0 h-32 w-32 bg-gradient-to-bl from-[#C9362B]/10 to-transparent" />
@@ -388,7 +386,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                   <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.25em] text-[#C9362B]">CHECKOUT</span>
                 </div>
 
-                <h3 className="brush-heading mb-4 font-['Jansina','Bison',sans-serif] text-3xl uppercase tracking-wider text-[#252321] sm:text-4xl">
+                <h3 className="brush-heading mb-4 pr-10 font-['Jansina','Bison',sans-serif] text-3xl uppercase tracking-wider text-[#252321] sm:text-4xl">
                   {step === 1 ? 'YOUR DETAILS' : 'PAY & UPLOAD'}
                 </h3>
 
@@ -476,19 +474,6 @@ export const ClaimConfirmationModal: React.FC = () => {
                       />
                     </Field>
 
-                    <Field id="co-delegate" label="Delegate reference (optional)" hint="Optional — enter your Catalyst reference if you registered as a delegate.">
-                      <input
-                        id="co-delegate"
-                        type="text"
-                        autoComplete="off"
-                        placeholder="e.g. CAT-XXXXXX (optional)"
-                        value={delegateId}
-                        onChange={(e) => setDelegateId(e.target.value)}
-                        aria-describedby="co-delegate-hint"
-                        className={`${inputBase} border-[#E5DDD0] focus:border-[#C9362B]`}
-                      />
-                    </Field>
-
                     {/* compact order summary */}
                     <div className="rounded-xl border border-[#E5DDD0] bg-white/80 p-3">
                       <p className="mb-2 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#736B63]">
@@ -552,9 +537,9 @@ export const ClaimConfirmationModal: React.FC = () => {
                           ['Branch', BANK.branch],
                         ].map(([k, v]) => (
                           <div key={k} className="flex items-center justify-between gap-3">
-                            <dt className="text-xs text-[#736B63]">{k}</dt>
-                            <dd className="flex items-center gap-2 font-semibold">
-                              <span className={k === 'Account no.' ? 'font-mono tracking-wider' : ''}>{v}</span>
+                            <dt className="shrink-0 text-xs text-[#736B63]">{k}</dt>
+                            <dd className="flex min-w-0 items-center justify-end gap-2 text-right font-semibold">
+                              <span className={k === 'Account no.' ? 'font-mono tracking-wider break-all' : 'break-words'}>{v}</span>
                               {k === 'Account no.' && (
                                 <button
                                   type="button"
@@ -572,7 +557,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                       <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-[#F8F3E9] px-3 py-2.5">
                         <div className="min-w-0">
                           <p className="text-[10px] uppercase tracking-widest text-[#736B63]">Use this as the payment reference</p>
-                          <p className="font-mono text-sm font-bold tracking-wider text-[#C9362B]">{reference || `CAT7-PAY-${orderKey.current.toUpperCase()}`}</p>
+                          <p className="break-all font-mono text-sm font-bold tracking-wider text-[#C9362B]">{reference || `CAT7-PAY-${orderKey.current.toUpperCase()}`}</p>
                         </div>
                         <button
                           type="button"

@@ -61,7 +61,7 @@ function PackBundleCard({
       return;
     }
     setSizeError(false);
-    const variantSize = pack.hasFit && selectedSize ? makeFitSizeVariant(effectiveFit, selectedSize) : 'ONE SIZE';
+    const variantSize = pack.hasFit && selectedSize ? makeFitSizeVariant(effectiveFit, selectedSize) : (liveProduct?.options?.sizes?.[0] || 'ONE SIZE');
     addToCart(targetProduct, variantSize, 1);
     setJustAdded(true);
     window.setTimeout(() => {
@@ -78,7 +78,7 @@ function PackBundleCard({
       }`}
     >
       {/* Top Badges */}
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {pack.featured && (
             <span className="rounded-full border-2 border-[#252321] bg-[#C9362B] px-3 py-0.5 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.16em] text-white">
@@ -132,7 +132,7 @@ function PackBundleCard({
           </Link>
         </div>
 
-        <ul className="mt-3 grid grid-cols-2 gap-1.5">
+        <ul className="mt-3 grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2 sm:gap-2">
           {pack.items.map((k) => (
             <li
               key={k}
@@ -198,7 +198,7 @@ function PackBundleCard({
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2 sm:gap-1.5">
                 {TEE_SIZES.map((sz) => {
                   const active = selectedSize === sz;
                   return (
@@ -209,7 +209,7 @@ function PackBundleCard({
                         setSelectedSize(sz);
                         setSizeError(false);
                       }}
-                      className={`h-8 min-w-[38px] cursor-pointer rounded-lg border px-2 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase transition-all ${
+                      className={`min-h-[40px] min-w-[44px] cursor-pointer rounded-lg border px-2.5 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase transition-all sm:min-h-[34px] sm:min-w-[38px] sm:px-2 ${
                         active
                           ? 'border-[#C9362B] bg-[#C9362B] text-white shadow-xs'
                           : sizeError
@@ -225,7 +225,7 @@ function PackBundleCard({
             </div>
           </>
         ) : (
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#59524C]">
               Fit / Size
             </span>
@@ -298,7 +298,7 @@ export const MerchPacksShowcase: React.FC = () => {
     <section
       id="merch-packs"
       aria-labelledby="merch-page-packs-title"
-      className="relative w-full scroll-mt-20 border-b border-[#252321]/10 bg-gradient-to-b from-[#F8F3E9] to-[#F3ECE0] px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
+      className="relative w-full scroll-mt-20 border-b border-[#252321]/10 bg-gradient-to-b from-[#F8F3E9] to-[#F3ECE0] px-4 py-12 sm:px-6 sm:py-20 lg:px-8"
     >
       <div className="mx-auto max-w-7xl">
         {/* Header + Early Bird Countdown */}
@@ -331,7 +331,7 @@ export const MerchPacksShowcase: React.FC = () => {
             <div
               role="group"
               aria-label="Preview all packs in T-shirt fit"
-              className="inline-flex rounded-full border-2 border-[#252321] bg-white p-1"
+              className="inline-flex max-w-full flex-wrap justify-center rounded-full border-2 border-[#252321] bg-white p-1"
             >
               {(['regular', 'oversized'] as Size[]).map((f) => (
                 <button
@@ -339,11 +339,12 @@ export const MerchPacksShowcase: React.FC = () => {
                   type="button"
                   aria-pressed={globalFit === f}
                   onClick={() => setGlobalFit(f)}
-                  className={`cursor-pointer rounded-full px-5 py-2 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-[0.16em] transition-colors ${
+                  className={`cursor-pointer rounded-full px-3.5 py-2 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.12em] transition-colors sm:px-5 sm:text-xs sm:tracking-[0.16em] ${
                     globalFit === f ? 'bg-[#C9362B] text-white' : 'text-[#252321] hover:bg-[#252321]/5'
                   }`}
                 >
-                  {f === 'regular' ? 'Regular T (LKR 2,100 base)' : 'Oversized T (LKR 2,200 base)'}
+                  <span className="sm:hidden">{f === 'regular' ? 'Regular (2,100)' : 'Oversized (2,200)'}</span>
+                  <span className="hidden sm:inline">{f === 'regular' ? 'Regular T (LKR 2,100 base)' : 'Oversized T (LKR 2,200 base)'}</span>
                 </button>
               ))}
             </div>
@@ -355,10 +356,11 @@ export const MerchPacksShowcase: React.FC = () => {
                 setShowSizeChart((v) => !v);
               }}
               aria-expanded={showSizeChart}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#252321] bg-white px-5 py-2 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-[0.14em] text-[#252321] transition-colors hover:bg-[#252321] hover:text-white"
+              className="inline-flex max-w-full cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-[#252321] bg-white px-4 py-2 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.12em] text-[#252321] transition-colors hover:bg-[#252321] hover:text-white sm:px-5 sm:text-xs sm:tracking-[0.14em]"
             >
               <Ruler size={14} aria-hidden="true" />
-              {showSizeChart ? 'Hide Size Chart' : 'Regular & Oversized Size Charts'}
+              <span className="sm:hidden">{showSizeChart ? 'Hide Size Chart' : 'Size Charts (XS–3XL)'}</span>
+              <span className="hidden sm:inline">{showSizeChart ? 'Hide Size Chart' : 'Regular & Oversized Size Charts'}</span>
             </button>
           </div>
         </div>

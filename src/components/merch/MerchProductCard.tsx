@@ -27,7 +27,7 @@ export const MerchProductCard: React.FC<MerchProductCardProps> = ({ product }) =
       className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E5DDD0] bg-white transition-all duration-500 hover:-translate-y-2 hover:border-[#C9362B]/60 shadow-[0_6px_24px_rgba(37,35,33,0.06)] hover:shadow-[0_20px_45px_rgba(201,54,43,0.18)]"
     >
       {/* ── Visual Frame ── */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden bg-gradient-to-b from-[#FAF8F4] via-[#F6F0E6] to-[#ECE3D4] p-6 flex flex-col justify-between">
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-gradient-to-b from-[#FAF8F4] via-[#F6F0E6] to-[#ECE3D4] p-4 sm:p-6 flex flex-col justify-between">
         {/* Subtle Warm Spotlight */}
         <div
           className="pointer-events-none absolute inset-0 opacity-60 group-hover:opacity-90 transition-opacity duration-500"
@@ -88,10 +88,10 @@ export const MerchProductCard: React.FC<MerchProductCardProps> = ({ product }) =
       </div>
 
       {/* ── Metadata Info Bar ── */}
-      <div className="p-5 border-t border-[#E5DDD0] bg-white flex flex-col justify-between flex-grow">
+      <div className="p-4 sm:p-5 border-t border-[#E5DDD0] bg-white flex flex-col justify-between flex-grow">
         <div>
-          <div className="flex items-start justify-between gap-3 mb-1">
-            <h3 className="font-serif text-2xl font-bold uppercase tracking-tight text-[#252321] group-hover:text-[#C9362B] transition-colors leading-tight">
+          <div className="flex items-start justify-between gap-2 sm:gap-3 mb-1">
+            <h3 className="font-serif text-xl sm:text-2xl font-bold uppercase tracking-tight text-[#252321] group-hover:text-[#C9362B] transition-colors leading-tight">
               {product.name}
             </h3>
             <span className="font-['Bison',sans-serif] text-xl sm:text-2xl font-black text-[#C9362B] tracking-wider whitespace-nowrap">

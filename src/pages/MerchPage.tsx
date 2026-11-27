@@ -30,7 +30,7 @@ export const MerchPage: React.FC = () => {
   return (
     <div
       ref={pageRef}
-      className="relative min-h-screen w-full bg-[#FAF6EE] text-[#252321] selection:bg-[#C9362B] selection:text-[#FAF6EE]"
+      className="relative min-h-screen w-full overflow-x-clip bg-[#FAF6EE] text-[#252321] selection:bg-[#C9362B] selection:text-[#FAF6EE]"
     >
       <Navbar />
 
@@ -53,7 +53,7 @@ export const MerchPage: React.FC = () => {
       </main>
 
       {/* Outro / Merch Footer (dark band for contrast) */}
-      <footer className="relative z-10 w-full select-none overflow-hidden bg-gradient-to-b from-[#6A0720] to-[#3A0613] px-4 pb-10 pt-16 text-center text-[#FFF1E4] sm:px-6 lg:px-8">
+      <footer className="relative z-10 w-full select-none overflow-hidden bg-gradient-to-b from-[#6A0720] to-[#3A0613] px-4 pb-24 pt-16 text-center text-[#FFF1E4] sm:px-6 sm:pb-12 lg:px-8">
         {/* wave edge from the cream page into the dark footer */}
         <WaveDivider flip className="absolute inset-x-0 top-0 opacity-90" />
 
@@ -86,21 +86,23 @@ export const MerchPage: React.FC = () => {
           className="absolute -left-2 bottom-6 hidden w-28 opacity-30 md:block"
         />
 
-        <div className="relative mx-auto flex max-w-7xl flex-col items-center justify-center gap-6 sm:flex-row">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="relative flex items-center justify-center">
-              <div className="absolute w-10 h-10 rounded-full bg-[#FAF6EE]/15 blur-sm pointer-events-none" />
-              <CatalystMark
-                size={34}
-                className="relative h-8 sm:h-9 w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
+        <div className="relative mx-auto flex max-w-7xl flex-col items-center justify-center gap-4 sm:flex-row">
+          <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:gap-4 sm:text-left">
+            <div className="flex items-center gap-3">
+              <div className="relative flex items-center justify-center">
+                <div className="pointer-events-none absolute h-10 w-10 rounded-full bg-[#FAF6EE]/15 blur-sm" />
+                <CatalystMark
+                  size={34}
+                  className="relative h-8 w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] sm:h-9"
+                />
+              </div>
+              <img
+                src="/assets/catalyst_7_logo.png"
+                alt="Catalyst 7.0"
+                className="h-9 w-auto object-contain brightness-0 invert"
               />
             </div>
-            <img
-              src="/assets/catalyst_7_logo.png"
-              alt="Catalyst 7.0"
-              className="h-9 w-auto object-contain brightness-0 invert"
-            />
-            <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.25em] text-[#F6C768]">
+            <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.16em] text-[#F6C768] sm:tracking-[0.25em]">
               CATALYST 7.0 MERCHANDISE EXPERIENCE · 公式商品
             </span>
           </div>

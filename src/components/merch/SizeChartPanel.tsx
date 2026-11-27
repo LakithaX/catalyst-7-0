@@ -31,7 +31,7 @@ export const SizeChartPanel: React.FC<SizeChartPanelProps> = ({
   const chart = SIZE_CHARTS[activeFit];
 
   return (
-    <div className="rounded-2xl border border-[#252321]/15 bg-white p-4 shadow-xs sm:p-5">
+    <div className="rounded-2xl border border-[#252321]/15 bg-white p-3.5 shadow-xs sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Ruler size={16} className="text-[#C9362B]" aria-hidden="true" />

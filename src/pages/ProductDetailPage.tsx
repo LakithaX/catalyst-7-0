@@ -214,7 +214,7 @@ export const ProductDetailPage: React.FC = () => {
 
       <Navbar />
 
-      <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-24 sm:px-6 sm:pt-10 lg:pb-10 lg:px-8">
         {/* Breadcrumb & Collection Return */}
         <div
           data-reveal="fade"
@@ -646,7 +646,7 @@ export const ProductDetailPage: React.FC = () => {
         <section className="relative mt-24 pt-4">
           <WaveDivider className="mb-14" />
 
-          <div className="mb-8 flex items-end justify-between" data-reveal="up">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-3" data-reveal="up">
             <div>
               <div className="mb-3">
                 <SectionTag kanji="続">DISCOVER MORE</SectionTag>
@@ -679,7 +679,7 @@ export const ProductDetailPage: React.FC = () => {
             animate={{ y: 0 }}
             exit={{ y: 96 }}
             transition={{ duration: 0.35, ease: EASE }}
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-[#252321]/10 bg-[#FFFAF3]/95 px-4 py-3 backdrop-blur lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-[#252321]/10 bg-[#FFFAF3]/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur lg:hidden"
           >
             <div className="mx-auto flex max-w-xl items-center gap-3">
               <div className="min-w-0 flex-1">

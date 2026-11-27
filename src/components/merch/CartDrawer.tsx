@@ -29,7 +29,7 @@ export const CartDrawer: React.FC = () => {
             className="relative w-full max-w-md h-full bg-[#FAF6EE] border-l border-[#E5DDD0] shadow-2xl flex flex-col z-10 text-[#252321]"
           >
             {/* Header */}
-            <div className="p-6 border-b border-[#252321]/10 flex items-center justify-between">
+            <div className="p-4 sm:p-6 border-b border-[#252321]/10 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#C9362B]" />
@@ -51,7 +51,7 @@ export const CartDrawer: React.FC = () => {
             </div>
 
             {/* Cart Items List */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 sm:space-y-4">
               {cartItems.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-12">
                   <div className="w-20 h-20 rounded-full bg-[#252321]/5 flex items-center justify-center p-3 mb-4">
@@ -78,7 +78,7 @@ export const CartDrawer: React.FC = () => {
                 cartItems.map((item) => (
                   <div
                     key={item.cartId}
-                    className="flex gap-4 p-3.5 rounded-xl bg-white border border-[#E5DDD0] relative group shadow-xs"
+                    className="flex gap-3 p-3 sm:gap-4 sm:p-3.5 rounded-xl bg-white border border-[#E5DDD0] relative group shadow-xs"
                   >
                     {/* Item Image */}
                     <div className="w-20 h-20 rounded-lg bg-[#F8F3E9] border border-[#E5DDD0] flex items-center justify-center p-2 shrink-0">
@@ -120,7 +120,7 @@ export const CartDrawer: React.FC = () => {
                         <div className="flex items-center border border-[#E5DDD0] rounded-md overflow-hidden bg-[#F8F3E9]">
                           <button
                             onClick={() => updateQuantity(item.cartId, item.quantity - 1)}
-                            className="w-6 h-6 flex items-center justify-center bg-white text-xs text-[#252321] hover:bg-[#F3ECE0] cursor-pointer"
+                            className="w-9 h-9 flex items-center justify-center bg-white text-sm text-[#252321] hover:bg-[#F3ECE0] cursor-pointer"
                             aria-label="Decrease quantity"
                           >
                             -
@@ -128,7 +128,7 @@ export const CartDrawer: React.FC = () => {
                           <span className="w-8 text-center text-xs font-mono font-bold text-[#252321]">{item.quantity}</span>
                           <button
                             onClick={() => updateQuantity(item.cartId, item.quantity + 1)}
-                            className="w-6 h-6 flex items-center justify-center bg-white text-xs text-[#252321] hover:bg-[#F3ECE0] cursor-pointer"
+                            className="w-9 h-9 flex items-center justify-center bg-white text-sm text-[#252321] hover:bg-[#F3ECE0] cursor-pointer"
                             aria-label="Increase quantity"
                           >
                             +
@@ -137,7 +137,7 @@ export const CartDrawer: React.FC = () => {
 
                         <button
                           onClick={() => removeFromCart(item.cartId)}
-                          className="p-1.5 text-[#736B63] hover:text-[#C9362B] transition-colors cursor-pointer"
+                          className="p-2.5 -mr-1.5 text-[#736B63] hover:text-[#C9362B] transition-colors cursor-pointer"
                           aria-label="Remove item"
                         >
                           <Trash2 size={15} />
@@ -151,7 +151,7 @@ export const CartDrawer: React.FC = () => {
 
             {/* Footer / Actions */}
             {cartItems.length > 0 && (
-              <div className="p-6 border-t border-[#252321]/10 bg-[#F3ECE0] space-y-4">
+              <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:p-6 border-t border-[#252321]/10 bg-[#F3ECE0] space-y-3 sm:space-y-4">
                 <div className="flex items-center justify-between text-xs font-['Montserrat',sans-serif] tracking-wider uppercase">
                   <span className="text-[#736B63] font-medium">Items:</span>
                   <span className="text-[#252321] font-mono font-bold text-sm">

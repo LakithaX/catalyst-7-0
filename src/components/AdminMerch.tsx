@@ -165,37 +165,41 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
   }
 
   const selected = products.find(p => p.id === form.id);
+  const shopOpen = !comingSoon;
 
   return (
     <section className="admin-merch">
-      {/* PUBLIC SHOP STATUS toggle */}
+      {error && <div className="admin-error" role="alert">{error}{!ready && <button onClick={() => void load()}>Retry</button>}</div>}
+      {message && <p className="admin-merch-message" role="status">{message}</p>}
+
+      {/* PUBLIC SHOP STATUS toggle (ON = shop open, OFF = Coming soon / paused) */}
       <div className="admin-shop-control">
-        <div>
+        <div className="min-w-0 flex-1">
           <span className="admin-eyebrow">PUBLIC SHOP STATUS</span>
-          <h2>{comingSoon ? 'Coming soon is on' : 'Merchandise shop is open'}</h2>
-          <p>{comingSoon
-            ? 'The shop page and the merchandise box on the home page show Coming soon, and new orders are paused.'
-            : 'Published products are visible on the shop page and the home page, and are available to pre-order.'}</p>
+          <h2>{shopOpen ? 'Merchandise shop is open' : 'Merchandise shop is paused (Coming soon)'}</h2>
+          <p>{shopOpen
+            ? 'Published products are visible on the shop page and the home page, and are available to pre-order.'
+            : 'The shop page and the merchandise box on the home page show Coming soon, and new orders are paused.'}</p>
         </div>
-        <button type="button" role="switch" aria-checked={comingSoon} aria-label="Temporarily show Coming soon"
-          className={`admin-shop-switch ${comingSoon ? 'on' : ''}`}
+        <button type="button" role="switch" aria-checked={shopOpen} aria-label="Open or pause the merchandise shop"
+          className={`admin-shop-switch ${shopOpen ? 'on' : ''}`}
           disabled={readOnly || !ready || busy}
           onClick={() => void toggleShop()}>
           <span />
         </button>
       </div>
 
-      {/* MERCH PACKS SECTION toggle */}
+      {/* MERCH PACKS SECTION toggle (ON = live on home page, OFF = hidden) */}
       <div className="admin-shop-control">
-        <div>
+        <div className="min-w-0 flex-1">
           <span className="admin-eyebrow">MERCH PACKS SECTION</span>
           <h2>{merchPacksActive ? 'Merch Packs section is live' : 'Merch Packs section is hidden'}</h2>
           <p>{merchPacksActive
             ? 'The Official Merch Packs section and its early-bird popup are visible on the home page.'
             : 'The Merch Packs section and popup are hidden from the home page.'}</p>
         </div>
-        <button type="button" role="switch" aria-checked={!merchPacksActive} aria-label="Show or hide the Merch Packs section"
-          className={`admin-shop-switch ${!merchPacksActive ? 'on' : ''}`}
+        <button type="button" role="switch" aria-checked={merchPacksActive} aria-label="Show or hide the Merch Packs section"
+          className={`admin-shop-switch ${merchPacksActive ? 'on' : ''}`}
           disabled={readOnly || !ready || busy}
           onClick={() => void toggleMerchPacks()}>
           <span />
@@ -247,9 +251,6 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
           <span />
         </button>
       </div>
-
-      {error && <div className="admin-error" role="alert">{error}{!ready && <button onClick={() => void load()}>Retry</button>}</div>}
-      {message && <p className="admin-merch-message" role="status">{message}</p>}
 
       {!editing ? (
         <>

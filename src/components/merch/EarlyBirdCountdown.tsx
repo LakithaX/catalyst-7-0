@@ -97,7 +97,7 @@ export const EarlyBirdCountdown: React.FC<{
 
   return (
     <div
-      className={`inline-flex flex-col items-center gap-2.5 rounded-2xl border-2 border-[#252321] bg-white/95 px-4 py-3 shadow-[5px_5px_0_#252321] sm:flex-row sm:gap-5 sm:px-6 sm:py-3.5 ${className}`}
+      className={`inline-flex max-w-full flex-col items-center gap-2.5 rounded-2xl border-2 border-[#252321] bg-white/95 px-3.5 py-3 shadow-[5px_5px_0_#252321] sm:flex-row sm:gap-5 sm:px-6 sm:py-3.5 ${className}`}
       aria-live="off"
     >
       <div className="flex items-center gap-2 text-left">
@@ -114,10 +114,10 @@ export const EarlyBirdCountdown: React.FC<{
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
         {units.map((u, idx) => (
           <React.Fragment key={u.label}>
-            <div className="flex min-w-[48px] flex-col items-center rounded-xl border border-[#E5DDD0] bg-[#FAF6EE] px-2 py-1.5 sm:min-w-[54px]">
+            <div className="flex min-w-[44px] flex-col items-center rounded-xl border border-[#E5DDD0] bg-[#FAF6EE] px-2 py-1.5 sm:min-w-[54px]">
               <span className="font-['Oswald',sans-serif] text-lg font-bold leading-none tracking-wide text-[#252321] sm:text-xl">
                 {u.value}
               </span>

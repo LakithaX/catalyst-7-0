@@ -196,7 +196,10 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     name: 'DELEGATE TEE',
     variant: 'PURE IVORY',
     category: 'APPAREL',
-    images: ['/assets/catalyst-merch/del-white-front.webp'],
+    images: [
+      '/assets/catalyst-merch/del-white-front.webp',
+      '/assets/catalyst-merch/del-white-back.webp',
+    ],
     description:
       'Minimalist off-white edition tailored in premium combed cotton, available in Regular (LKR 2,100) and Oversized (LKR 2,200) silhouettes across XS to 3XL. Features the understated Catalyst seal in crimson and ink on the chest.',
     options: {

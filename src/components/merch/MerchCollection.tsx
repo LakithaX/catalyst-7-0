@@ -43,9 +43,9 @@ export const MerchCollection: React.FC = () => {
           </p>
         </div>
 
-        {/* Category Filter Tabs (Horizontal Smooth Scroll on Mobile, Centered Wrap on Desktop) */}
+        {/* Category Filter Tabs (Centered Wrap Across Mobile & Desktop) */}
         <div className="w-full flex flex-col items-center gap-4 mb-8 sm:mb-14">
-          <div className="flex min-w-0 w-full items-center justify-start sm:justify-center overflow-x-auto no-scrollbar px-2 sm:px-0 py-1.5 gap-2 sm:gap-3 flex-nowrap sm:flex-wrap">
+          <div className="flex min-w-0 w-full flex-wrap items-center justify-center py-1 gap-2 sm:gap-3">
             {CATEGORIES.map((cat) => {
               const count = cat === 'ALL'
                 ? MERCH_PRODUCTS.length
@@ -57,7 +57,7 @@ export const MerchCollection: React.FC = () => {
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`shrink-0 whitespace-nowrap px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-['Montserrat',sans-serif] font-bold tracking-[0.14em] sm:tracking-[0.2em] uppercase transition-all duration-300 cursor-pointer shadow-xs select-none ${
+                  className={`shrink-0 whitespace-nowrap px-3 sm:px-6 py-2 sm:py-2.5 rounded-xl text-[10.5px] sm:text-xs font-['Montserrat',sans-serif] font-bold tracking-[0.12em] sm:tracking-[0.2em] uppercase transition-all duration-300 cursor-pointer shadow-xs select-none ${
                     isActive
                       ? 'bg-[#B51E23] text-white shadow-[0_4px_18px_rgba(181,30,35,0.35)] scale-[1.02]'
                       : 'bg-white text-[#252321] hover:text-[#C9362B] border border-[#E5DDD0] hover:border-[#C9362B]/50'
@@ -76,10 +76,11 @@ export const MerchCollection: React.FC = () => {
             type="button"
             onClick={() => setShowSizes((v) => !v)}
             aria-expanded={showSizes}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#252321]/25 bg-white px-4 py-1.5 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.14em] text-[#252321] shadow-2xs transition-colors hover:border-[#C9362B] hover:text-[#C9362B]"
+            className="inline-flex max-w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#252321]/25 bg-white px-4 py-2 font-['Montserrat',sans-serif] text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#252321] shadow-2xs transition-colors hover:border-[#C9362B] hover:text-[#C9362B]"
           >
             <Ruler size={13} aria-hidden="true" />
-            {showSizes ? 'Hide T-Shirt Size Chart' : 'View T-Shirt Size Chart (Regular & Oversized · XS–3XL)'}
+            <span className="sm:hidden">{showSizes ? 'Hide Size Chart' : 'T-Shirt Size Chart (XS–3XL)'}</span>
+            <span className="hidden sm:inline">{showSizes ? 'Hide T-Shirt Size Chart' : 'View T-Shirt Size Chart (Regular & Oversized · XS–3XL)'}</span>
           </button>
 
           {showSizes && (
