@@ -76,11 +76,19 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
 
   useEffect(() => { void load(); }, []);
 
+  function formatMerchError(err: unknown): string {
+    const raw = errorMessage(err);
+    if (/schema cache|Could not find the function public\.admin_/i.test(raw)) {
+      return `Database update required: run supabase/migrations/202611280001_sync_merch_admin_rpcs.sql in your Supabase SQL Editor, then refresh. (${raw})`;
+    }
+    return raw;
+  }
+
   async function run(action: () => Promise<void>) {
     if (readOnly) return;
     setBusy(true); setError(''); setMessage('');
     try { await action(); await load(); await refresh(); onChanged?.(); }
-    catch (e) { setError(errorMessage(e)); }
+    catch (e) { setError(formatMerchError(e)); }
     finally { setBusy(false); }
   }
 
@@ -106,7 +114,9 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
 
   async function saveEarlyBird(nextActive: boolean, localDateStr: string) {
     await run(async () => {
-      const parsed = new Date(localDateStr);
+      const parsed = !nextActive && !localDateStr.trim()
+        ? new Date(DEFAULT_EARLY_BIRD_END)
+        : new Date(localDateStr);
       if (Number.isNaN(parsed.getTime())) throw new Error('Choose a valid early-bird end date and time.');
       const { error } = await requireSupabase().rpc('admin_early_bird_settings', {
         p_active: nextActive,

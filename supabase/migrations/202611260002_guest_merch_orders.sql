@@ -75,8 +75,10 @@ end $$;
 
 -- 4. Replace place_order & place_preorder so both guest buyers and registered delegates can pre-order merch.
 drop function if exists public.place_preorder(uuid, jsonb, bigint, jsonb);
+drop function if exists public.place_preorder(uuid, jsonb, bigint, jsonb, jsonb);
 drop function if exists private.place_preorder(uuid, jsonb, bigint, jsonb);
 drop function if exists public.place_order(uuid, jsonb, bigint);
+drop function if exists public.place_order(uuid, jsonb, bigint, jsonb);
 
 create function public.place_order(p_key uuid, p_items jsonb, p_total bigint, p_customer jsonb default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
