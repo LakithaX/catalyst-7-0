@@ -22,6 +22,10 @@ import { SizeChartPanel } from './SizeChartPanel';
 
 const ITEM_KANJI: Record<ItemKey, string> = { tee: '衣', wristband: '輪', stickers: '印', hat: '帽' };
 
+// The loud, bright look used for every "Early bird" label on this page
+const EARLY_BIRD_RED = '#E5131B';
+const EARLY_BIRD_BG = 'linear-gradient(135deg, #E5131B 0%, #FF4D1C 55%, #FF8A00 100%)';
+
 function PackBundleCard({
   pack,
   fit,
@@ -73,28 +77,33 @@ function PackBundleCard({
   return (
     <article
       aria-label={pack.name}
-      className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-[#252321] bg-white p-5 shadow-[6px_6px_0_#252321] transition-all duration-300 sm:p-6 ${
+      className={`relative flex flex-col justify-between rounded-2xl border-2 border-[#252321] bg-white p-5 shadow-[6px_6px_0_#252321] transition-all duration-300 sm:p-6 ${
         pack.featured ? 'ring-2 ring-[#C9362B]/20' : ''
       }`}
     >
-      {/* Top Badges */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {pack.featured && (
-            <span className="rounded-full border-2 border-[#252321] bg-[#C9362B] px-3 py-0.5 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.16em] text-white">
-              Best Value
-            </span>
-          )}
-          {earlyBirdLive && (
-            <span className="rounded-full bg-gradient-to-r from-[#E5131B] to-[#FF6A1A] px-3 py-0.5 font-['Montserrat',sans-serif] text-[10px] font-extrabold uppercase tracking-[0.16em] text-white shadow-xs">
-              Early Bird Special
-            </span>
-          )}
-        </div>
-        <span className="font-mono text-[11px] font-bold text-[#B51E23]">
-          Save {lkr(save)}
+      {/* Big early-bird tag: hangs half outside the card frame */}
+      {earlyBirdLive && (
+        <span
+          className="pointer-events-none absolute -top-4 right-4 z-20 whitespace-nowrap rounded-full px-4 py-1 font-['Montserrat',sans-serif] text-[14px] font-black uppercase tracking-[0.12em] text-white sm:right-5 sm:px-5 sm:text-[17px]"
+          style={{
+            background: EARLY_BIRD_BG,
+            border: '3px solid #fff',
+            boxShadow: '0 8px 20px rgba(229,19,27,0.45), 0 0 0 2px #252321',
+            textShadow: '0 1px 0 rgba(120,0,0,0.3)',
+          }}
+        >
+          Early Bird
         </span>
-      </div>
+      )}
+
+      {/* Top row: best value */}
+      {pack.featured && (
+        <div className="mb-3 flex items-center">
+          <span className="rounded-full border-2 border-[#252321] bg-[#C9362B] px-3 py-0.5 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.16em] text-white">
+            Best Value
+          </span>
+        </div>
+      )}
 
       {/* Pack Image Stage */}
       <Link
@@ -126,7 +135,7 @@ function PackBundleCard({
           </div>
           <Link
             to={`/merch/${pack.productId}`}
-            className="shrink-0 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#C9362B] underline underline-offset-4 hover:text-[#8C1418]"
+            className="inline-flex min-h-[44px] shrink-0 items-center font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#C9362B] underline underline-offset-4 hover:text-[#8C1418]"
           >
             Details
           </Link>
@@ -167,8 +176,9 @@ function PackBundleCard({
                   <button
                     key={f}
                     type="button"
+                    aria-pressed={cardFit === f}
                     onClick={() => setCardFit(f)}
-                    className={`cursor-pointer rounded-full px-3 py-1 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.14em] transition-colors ${
+                    className={`min-h-[40px] cursor-pointer rounded-full px-3.5 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.14em] transition-colors sm:min-h-[32px] ${
                       cardFit === f ? 'bg-[#C9362B] text-white' : 'text-[#252321] hover:bg-black/5'
                     }`}
                   >
@@ -180,7 +190,7 @@ function PackBundleCard({
               <button
                 type="button"
                 onClick={() => onOpenSizeChart(cardFit)}
-                className="inline-flex cursor-pointer items-center gap-1 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-wider text-[#B51E23] underline underline-offset-4 hover:text-[#252321]"
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-wider text-[#B51E23] underline underline-offset-4 hover:text-[#252321]"
               >
                 <Ruler size={12} aria-hidden="true" />
                 Size Chart
@@ -205,6 +215,7 @@ function PackBundleCard({
                     <button
                       key={sz}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => {
                         setSelectedSize(sz);
                         setSizeError(false);
@@ -238,13 +249,24 @@ function PackBundleCard({
 
       {/* Price & Add to Cart */}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-dashed border-[#252321]/20 pt-4">
-        <div>
-          <div className="flex items-baseline gap-2">
-            <span className="font-['Oswald',sans-serif] text-2xl font-bold tracking-tight text-[#252321] sm:text-3xl">
+        <div className="min-w-0">
+          {earlyBirdLive && (
+            <span
+              className="mb-1.5 inline-block rounded-full px-3.5 py-1 font-['Montserrat',sans-serif] text-[13px] font-black uppercase tracking-[0.1em] text-white sm:text-[15px] sm:tracking-[0.12em]"
+              style={{ background: EARLY_BIRD_BG, boxShadow: '0 4px 12px rgba(229,19,27,0.4)', textShadow: '0 1px 0 rgba(120,0,0,0.3)' }}
+            >
+              Early Bird Price
+            </span>
+          )}
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span
+              className="font-['Oswald',sans-serif] text-3xl font-bold tracking-tight sm:text-4xl"
+              style={{ color: earlyBirdLive ? EARLY_BIRD_RED : '#252321' }}
+            >
               {lkr(price)}
             </span>
             {earlyBirdLive && standard > price && (
-              <s className="font-['Oswald',sans-serif] text-sm font-medium text-[#75665C]">
+              <s className="font-['Oswald',sans-serif] text-base font-medium text-[#75665C]">
                 {lkr(standard)}
               </s>
             )}
@@ -257,7 +279,7 @@ function PackBundleCard({
         <button
           type="button"
           onClick={handleAddPack}
-          className={`inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-[0.16em] text-white transition-all hover:-translate-y-0.5 sm:w-auto ${
+          className={`inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full px-6 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-[0.16em] text-white transition-all hover:-translate-y-0.5 sm:w-auto ${
             justAdded
               ? 'bg-[#252321]'
               : 'bg-[#B51E23] shadow-[0_6px_16px_rgba(181,30,35,0.28)] hover:bg-[#9E171C]'
@@ -303,26 +325,51 @@ export const MerchPacksShowcase: React.FC = () => {
       <div className="mx-auto max-w-7xl">
         {/* Header + Early Bird Countdown */}
         <div className="mx-auto mb-10 max-w-3xl text-center sm:mb-12">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-md border border-[#C9362B]/30 bg-[#C9362B]/5 px-3 py-1">
-            <Sparkles size={12} className="text-[#C9362B]" aria-hidden="true" />
-            <span className="font-['Noto_Sans_JP','Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.25em] text-[#C9362B]">
-              {earlyBirdLive ? 'Early Bird Bundles · All 4 Packs' : 'Official Merch Bundles · All 4 Packs'}
-            </span>
-          </div>
+          {/* only when the offer is NOT live: a small, quiet label (when it is live, the giant EARLY BIRD below does the talking) */}
+          {!earlyBirdLive && (
+            <div className="mb-3 inline-flex items-center gap-2 rounded-md border border-[#C9362B]/30 bg-[#C9362B]/5 px-3 py-1">
+              <Sparkles size={12} className="text-[#C9362B]" aria-hidden="true" />
+              <span className="font-['Noto_Sans_JP','Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.25em] text-[#C9362B]">
+                Official Merch Bundles · All 4 Packs
+              </span>
+            </div>
+          )}
 
           <h2
             id="merch-page-packs-title"
-            className="brush-heading font-['Jansina','Bison',sans-serif] text-4xl uppercase tracking-wide text-[#252321] sm:text-6xl"
+            className="brush-heading font-['Jansina','Bison',sans-serif] uppercase text-[#252321]"
           >
-            OFFICIAL MERCH PACKS
+            {earlyBirdLive && (
+              <span
+                className="mx-auto block w-fit max-w-full whitespace-nowrap leading-[0.95]"
+                style={{
+                  color: EARLY_BIRD_RED,
+                  fontSize: 'clamp(2.6rem, 12.5vw, 6.5rem)',
+                  letterSpacing: '0.03em',
+                  textShadow: '0 3px 0 rgba(120,0,0,0.16), 0 12px 32px rgba(229,19,27,0.28)',
+                }}
+              >
+                Early Bird
+                <svg viewBox="0 0 420 28" fill={EARLY_BIRD_RED} aria-hidden="true" preserveAspectRatio="none" className="mt-1 block h-3 w-full sm:h-5">
+                  <path d="M6 16 C45 10, 95 8, 150 9 C220 10, 290 8, 350 12 C385 14, 405 16, 416 13 C405 20, 370 21, 320 20 C240 18, 160 21, 90 20 C50 19, 20 20, 6 16 Z" />
+                </svg>
+              </span>
+            )}
+            <span className="mt-2 block text-3xl tracking-wide sm:mt-3 sm:text-6xl">Official Merch Packs</span>
           </h2>
+
+          {earlyBirdLive && (
+            <p className="mt-3 font-['Montserrat',sans-serif] text-[12px] font-extrabold uppercase tracking-[0.24em] sm:text-sm sm:tracking-[0.3em]" style={{ color: EARLY_BIRD_RED }}>
+              Bundles · All 4 Packs
+            </p>
+          )}
 
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[#4A4540] sm:text-base">
             Save more when you bundle your Catalyst 7.0 T-shirt, bucket hat, woven wristband, and sticker pack. Pick Regular or Oversized fit across XS–3XL.
           </p>
 
           {/* 10-Day Early Bird Countdown Timer */}
-          <div className="mt-6 flex justify-center">
+          <div className="mt-6 flex w-full justify-center">
             <EarlyBirdCountdown endsAt={earlyBirdEndsAt} active={earlyBirdActive} variant="banner" />
           </div>
 
@@ -339,12 +386,13 @@ export const MerchPacksShowcase: React.FC = () => {
                   type="button"
                   aria-pressed={globalFit === f}
                   onClick={() => setGlobalFit(f)}
-                  className={`cursor-pointer rounded-full px-3.5 py-2 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.12em] transition-colors sm:px-5 sm:text-xs sm:tracking-[0.16em] ${
+                  className={`min-h-[44px] cursor-pointer rounded-full px-3.5 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.12em] transition-colors sm:px-5 sm:text-xs sm:tracking-[0.16em] ${
                     globalFit === f ? 'bg-[#C9362B] text-white' : 'text-[#252321] hover:bg-[#252321]/5'
                   }`}
                 >
-                  <span className="sm:hidden">{f === 'regular' ? 'Regular (2,100)' : 'Oversized (2,200)'}</span>
-                  <span className="hidden sm:inline">{f === 'regular' ? 'Regular T (LKR 2,100 base)' : 'Oversized T (LKR 2,200 base)'}</span>
+                  {/* prices come from the data file, so they can never drift out of date */}
+                  <span className="sm:hidden">{f === 'regular' ? `Regular (${ITEM_PRICES.tee.regular.toLocaleString('en-LK')})` : `Oversized (${ITEM_PRICES.tee.oversized.toLocaleString('en-LK')})`}</span>
+                  <span className="hidden sm:inline">{f === 'regular' ? `Regular T (${lkr(ITEM_PRICES.tee.regular)} base)` : `Oversized T (${lkr(ITEM_PRICES.tee.oversized)} base)`}</span>
                 </button>
               ))}
             </div>
@@ -356,7 +404,7 @@ export const MerchPacksShowcase: React.FC = () => {
                 setShowSizeChart((v) => !v);
               }}
               aria-expanded={showSizeChart}
-              className="inline-flex max-w-full cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-[#252321] bg-white px-4 py-2 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.12em] text-[#252321] transition-colors hover:bg-[#252321] hover:text-white sm:px-5 sm:text-xs sm:tracking-[0.14em]"
+              className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-[#252321] bg-white px-4 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.12em] text-[#252321] transition-colors hover:bg-[#252321] hover:text-white sm:px-5 sm:text-xs sm:tracking-[0.14em]"
             >
               <Ruler size={14} aria-hidden="true" />
               <span className="sm:hidden">{showSizeChart ? 'Hide Size Chart' : 'Size Charts (XS–3XL)'}</span>
@@ -375,8 +423,8 @@ export const MerchPacksShowcase: React.FC = () => {
           </div>
         )}
 
-        {/* All 4 Pack Cards Grid */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
+        {/* All 4 Pack Cards Grid (extra top gap so the hanging EARLY BIRD tags never touch what is above) */}
+        <div className="grid grid-cols-1 gap-x-6 gap-y-9 pt-3 lg:grid-cols-2 lg:gap-x-8 lg:gap-y-10">
           {PACKS.map((pack) => (
             <PackBundleCard
               key={pack.id}
