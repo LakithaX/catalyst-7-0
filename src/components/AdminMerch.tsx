@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Package, ArrowLeft, Save } from 'lucide-react';
+import { Plus, Package, ArrowLeft, Save, Trash2 } from 'lucide-react';
 import { supabase, requireSupabase, errorMessage } from '../lib/supabase';
 import AdminBankSettings from './AdminBankSettings';
 import { useCatalog } from '../context/CatalogContext';
@@ -37,6 +37,7 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
   const [variantEdits, setVariantEdits] = useState<Record<string, { price: string }>>({});
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!imageFile) { setImagePreview(''); return; }
@@ -79,7 +80,10 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
   function formatMerchError(err: unknown): string {
     const raw = errorMessage(err);
     if (/schema cache|Could not find the function public\.admin_/i.test(raw)) {
-      return `Database update required: run supabase/migrations/202611280001_sync_merch_admin_rpcs.sql in your Supabase SQL Editor, then refresh. (${raw})`;
+      const migrationFile = /admin_delete_product/i.test(raw)
+        ? 'supabase/migrations/202612010001_admin_delete_product.sql'
+        : 'supabase/migrations/202611280001_sync_merch_admin_rpcs.sql';
+      return `Database update required: run ${migrationFile} in your Supabase SQL Editor, then refresh. (${raw})`;
     }
     return raw;
   }
@@ -131,6 +135,7 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
 
   function edit(p?: Product) {
     setImageFile(null);
+    setConfirmDeleteId(null);
     setForm(p ? { id: p.id, name: p.name, variant_label: p.variant_label, category: p.category, description: p.description, image_url: p.image_url, is_active: p.is_active } : empty);
     setCreating(!p); setSizes(''); setPrice(''); setEditing(true); setError(''); setMessage('');
   }
@@ -171,6 +176,16 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
       const { error } = await requireSupabase().rpc('admin_save_product', { p_product: { ...product, is_active: !p.is_active }, p_variants: null });
       if (error) throw error;
       setMessage(p.is_active ? 'Product hidden from the shop.' : 'Product published.');
+    });
+  }
+
+  async function removeProduct(p: Product) {
+    await run(async () => {
+      const { error } = await requireSupabase().rpc('admin_delete_product', { p_id: p.id });
+      if (error) throw error;
+      setConfirmDeleteId(null);
+      if (form.id === p.id) setEditing(false);
+      setMessage(`Removed ${p.name}${p.variant_label ? ` (${p.variant_label})` : ''} from the catalog.`);
     });
   }
 
@@ -285,8 +300,38 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
                   <p>{p.variant_label}</p>
                   <small>{p.product_variants.length} variants · Pre-order</small>
                   <div>
-                    <button disabled={busy} onClick={() => edit(p)}>{readOnly ? 'View product' : 'Edit product'}</button>
-                    {!readOnly && <button disabled={busy} onClick={() => void visibility(p)}>{p.is_active ? 'Hide' : 'Publish'}</button>}
+                    {confirmDeleteId === p.id && !readOnly ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void removeProduct(p)}
+                          style={{ background: '#b51e23', borderColor: '#b51e23', color: '#fffaf1' }}
+                        >
+                          Confirm remove
+                        </button>
+                        <button type="button" disabled={busy} onClick={() => setConfirmDeleteId(null)}>
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" disabled={busy} onClick={() => edit(p)}>{readOnly ? 'View product' : 'Edit product'}</button>
+                        {!readOnly && <button type="button" disabled={busy} onClick={() => void visibility(p)}>{p.is_active ? 'Hide' : 'Publish'}</button>}
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            aria-label={`Remove ${p.name}`}
+                            onClick={() => { setError(''); setMessage(''); setConfirmDeleteId(p.id); }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                          >
+                            <Trash2 size={12} aria-hidden="true" />
+                            <span>Remove</span>
+                          </button>
+                        )}
+                      </>
+                    )}
                   </div>
                 </div>
               </article>
@@ -331,7 +376,43 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
               </div>
               <label className="admin-check"><input type="checkbox" checked={form.is_active} onChange={e => setForm({ ...form, is_active: e.target.checked })} />Publish in the shop</label>
             </fieldset>
-            {!readOnly && <button type="submit" className="admin-merch-primary" disabled={busy}><Save size={15} />{busy ? 'Saving…' : 'Save product'}</button>}
+            {!readOnly && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                <button type="submit" className="admin-merch-primary" disabled={busy}><Save size={15} />{busy ? 'Saving…' : 'Save product'}</button>
+                {!creating && selected && (
+                  confirmDeleteId === selected.id ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void removeProduct(selected)}
+                        style={{ borderRadius: 100, padding: '12px 18px', border: '1px solid #b51e23', background: '#b51e23', color: '#fffaf1', fontSize: 11, fontWeight: 600 }}
+                      >
+                        Confirm remove
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmDeleteId(null)}
+                        style={{ borderRadius: 100, padding: '12px 18px', border: '1px solid #dfd0ba', background: '#f5ebdc', color: '#796751', fontSize: 11, fontWeight: 600 }}
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => { setError(''); setMessage(''); setConfirmDeleteId(selected.id); }}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 100, padding: '12px 18px', border: '1px solid #dfd0ba', background: '#f5ebdc', color: '#a03227', fontSize: 11, fontWeight: 600 }}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      <span>Remove product</span>
+                    </button>
+                  )
+                )}
+              </div>
+            )}
           </form>
           {!creating && selected && (
             <section className="admin-variant-editor">

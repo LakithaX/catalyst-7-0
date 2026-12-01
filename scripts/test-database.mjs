@@ -413,5 +413,18 @@ assert.equal((await db.query("select price_minor from public.product_variants wh
 await db.query("select public.admin_early_bird_settings(true, now() + interval '5 days')");
 assert.equal((await db.query('select early_bird_active from public.shop_settings where id=true')).rows[0].early_bird_active,true);checks++;
 assert.equal((await db.query("select price_minor from public.product_variants where sku='pack-mini-ONE SIZE'")).rows[0].price_minor,159000);checks++;
+// Admin product removal deletes unordered items & variants cleanly while protecting items with existing orders.
+await identity(viewer2);
+await denied(()=>db.query("select public.admin_delete_product('special-series-1')"),/Not authorized/);
+await identity(other);
+await denied(()=>db.query("select public.admin_delete_product('special-series-1')"),/Not authorized/);
+await identity(admin);
+await denied(()=>db.query("select public.admin_delete_product('does-not-exist')"),/Product not found/);
+const orderedPid=(await db.query('select product_id from public.product_variants where id=$1',[variant.id])).rows[0].product_id;
+await denied(()=>db.query('select public.admin_delete_product($1)',[orderedPid]),/already has pre-orders/i);
+await db.query("select public.admin_delete_product('special-series-1')");
+assert.equal((await db.query("select count(*)::int n from public.products where id='special-series-1'")).rows[0].n,0);checks++;
+assert.equal((await db.query("select count(*)::int n from public.product_variants where product_id='special-series-1'")).rows[0].n,0);checks++;
+assert.equal((await db.query("select count(*)::int n from public.audit_events where action='product_deleted:special-series-1'")).rows[0].n,1);checks++;
 console.log(`PASS: ${checks} database assertions (normalization, identity isolation, permissions, viewer access, provisioning, pre-order atomicity, pause, payment and collection).`);
 await db.close();
