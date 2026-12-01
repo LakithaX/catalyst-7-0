@@ -108,7 +108,7 @@ function PackBundleCard({
       {/* Pack Image Stage */}
       <Link
         to={`/merch/${pack.productId}`}
-        className="group relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-xl border border-[#E5DDD0] bg-gradient-to-b from-[#FAF8F4] to-[#F3ECE0] p-4"
+        className="group relative flex h-[190px] w-full items-center justify-center overflow-hidden rounded-xl border border-[#E5DDD0] bg-gradient-to-b from-[#FAF8F4] to-[#F3ECE0] p-2 sm:h-[250px]"
       >
         <div
           aria-hidden="true"
@@ -120,12 +120,12 @@ function PackBundleCard({
           alt={`${pack.name}: ${pack.items.map((k) => itemLabel(k, effectiveFit)).join(', ')}`}
           loading="lazy"
           decoding="async"
-          className="relative z-10 h-full max-h-[210px] w-full object-contain drop-shadow-[0_14px_18px_rgba(60,12,16,0.22)] transition-transform duration-500 group-hover:scale-105"
+          className="relative z-10 h-full w-full object-contain drop-shadow-[0_14px_18px_rgba(60,12,16,0.22)] transition-transform duration-500 group-hover:scale-105"
         />
       </Link>
 
       {/* Title & Included Items Breakdown */}
-      <div className="mt-4">
+      <div className="mt-3">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h3 className="font-['Cinzel','Noto_Serif_JP',serif] text-xl font-bold uppercase tracking-wide text-[#252321] sm:text-2xl">
@@ -141,25 +141,21 @@ function PackBundleCard({
           </Link>
         </div>
 
-        <ul className="mt-3 grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2 sm:gap-2">
+        <ul className="mt-2.5 flex flex-wrap gap-1.5">
           {pack.items.map((k) => (
             <li
               key={k}
-              className="flex items-center gap-2 rounded-lg border border-[#E5DDD0] bg-[#FAF6EE] px-2.5 py-1.5"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5DDD0] bg-[#FAF6EE] py-1 pl-1 pr-3"
             >
               <span
                 aria-hidden="true"
-                className="grid h-6 w-6 shrink-0 place-items-center rounded-[4px] bg-[#C9362B] text-xs font-bold text-white"
+                className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#C9362B] text-[11px] font-bold text-white"
               >
                 {ITEM_KANJI[k]}
               </span>
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate font-['Montserrat',sans-serif] text-[10.5px] font-bold text-[#252321]">
-                  {itemLabel(k, effectiveFit)}
-                </span>
-                <span className="block text-[10px] text-[#736B63]">
-                  {lkr(ITEM_PRICES[k][effectiveFit])}
-                </span>
+              <span className="whitespace-nowrap font-['Montserrat',sans-serif] text-[11px] font-bold leading-none text-[#252321]">
+                {itemLabel(k, effectiveFit)}
+                <span className="ml-1.5 hidden font-medium text-[#736B63] sm:inline">{lkr(ITEM_PRICES[k][effectiveFit])}</span>
               </span>
             </li>
           ))}
@@ -167,7 +163,7 @@ function PackBundleCard({
       </div>
 
       {/* Fit & Size Controls */}
-      <div className="mt-4 rounded-xl border border-[#E5DDD0] bg-[#FAF6EE]/70 p-3">
+      <div className="mt-3 rounded-xl border border-[#E5DDD0] bg-[#FAF6EE]/70 p-2.5">
         {pack.hasFit ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -197,8 +193,8 @@ function PackBundleCard({
               </button>
             </div>
 
-            <div className="mt-2.5">
-              <div className="mb-1.5 flex items-center justify-between">
+            <div className="mt-2">
+              <div className="mb-1 flex items-center justify-between">
                 <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#59524C]">
                   T-Shirt Size
                 </span>
@@ -248,7 +244,7 @@ function PackBundleCard({
       </div>
 
       {/* Price & Add to Cart */}
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-dashed border-[#252321]/20 pt-4">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-dashed border-[#252321]/20 pt-3">
         <div className="min-w-0">
           {earlyBirdLive && (
             <span

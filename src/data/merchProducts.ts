@@ -132,8 +132,8 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     variant: 'OBSIDIAN BLACK',
     category: 'APPAREL',
     images: [
-      '/assets/catalyst-merch/del-black-front.webp',
       '/assets/catalyst-merch/del-black-back.webp',
+      '/assets/catalyst-merch/del-black-front.webp',
     ],
     description:
       'Crafted from ultra-heavyweight Japanese combed cotton, available in Regular (LKR 2,100) and Oversized (LKR 2,200) silhouettes across XS to 3XL. Features the Catalyst 7.0 crest on the chest and Bushido warrior artwork across the back.',
@@ -197,8 +197,8 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     variant: 'PURE IVORY',
     category: 'APPAREL',
     images: [
-      '/assets/catalyst-merch/del-white-front.webp',
       '/assets/catalyst-merch/del-white-back.webp',
+      '/assets/catalyst-merch/del-white-front.webp',
     ],
     description:
       'Minimalist off-white edition tailored in premium combed cotton, available in Regular (LKR 2,100) and Oversized (LKR 2,200) silhouettes across XS to 3XL. Features the understated Catalyst seal in crimson and ink on the chest.',

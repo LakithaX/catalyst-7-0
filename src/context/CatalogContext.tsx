@@ -35,6 +35,20 @@ type DbVariant = {
   standard_price_minor?: number | null;
 };
 
+const LEGACY_TEE_FRONT_URLS = new Set([
+  '/assets/catalyst-merch/del-black-front.webp',
+  '/assets/catalyst-merch/del-black-front.png',
+  '/assets/catalyst-merch/del-white-front.webp',
+  '/assets/catalyst-merch/del-white-front.png',
+]);
+
+/** Prefer back-print catalog defaults over legacy front-only seeded URLs while honoring admin uploads. */
+function resolveProductImages(dbImageUrl: string, fallbackImages?: string[]): string[] {
+  if (!fallbackImages?.length) return dbImageUrl ? [dbImageUrl] : [];
+  if (!dbImageUrl || LEGACY_TEE_FRONT_URLS.has(dbImageUrl)) return fallbackImages;
+  return [dbImageUrl, ...fallbackImages.filter((src) => src !== dbImageUrl)];
+}
+
 function sortSizes(sizes: string[]): string[] {
   const rank = new Map<string, number>();
   let idx = 0;
@@ -146,7 +160,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
           variant: p.variant_label,
           category: p.category,
           description: p.description,
-          images: [p.image_url, ...(original?.images.slice(1) || [])],
+          images: resolveProductImages(p.image_url, original?.images),
           options: { sizes: orderedSizes },
           variantPrices,
           variantStandardPrices: Object.keys(variantStandardPrices).length ? variantStandardPrices : original?.variantStandardPrices,

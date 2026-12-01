@@ -9,8 +9,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ShieldCheck,
-  MapPin,
-  Sparkles,
   Maximize2,
   X,
   Check,
@@ -428,7 +426,7 @@ export const ProductDetailPage: React.FC = () => {
                   <span className="font-mono text-sm font-bold text-[#C9362B]">{activePriceDisplay}</span>
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between pr-14">
                   <span className="font-['Montserrat',sans-serif] font-medium uppercase tracking-wider text-[#736B63]">
                     Status:
                   </span>
@@ -436,20 +434,6 @@ export const ProductDetailPage: React.FC = () => {
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#C9362B]" />
                     {product.claimStatus}
                   </span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="font-['Montserrat',sans-serif] font-medium uppercase tracking-wider text-[#736B63]">
-                    Eligibility:
-                  </span>
-                  <span className="font-bold text-[#C9362B]">{product.claimEligibility}</span>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-dashed border-[#252321]/25 pt-2.5">
-                  <span className="flex items-center gap-1 font-['Montserrat',sans-serif] font-medium uppercase tracking-wider text-[#736B63]">
-                    <MapPin size={12} className="text-[#C9362B]" /> Pickup:
-                  </span>
-                  <span className="font-medium text-[#252321]">{product.pickupLocation}</span>
                 </div>
               </div>
 
@@ -628,14 +612,10 @@ export const ProductDetailPage: React.FC = () => {
               </div>
 
               {/* reassurance */}
-              <div className="mt-6 grid gap-3 text-[11px] text-[#736B63] sm:grid-cols-2">
+              <div className="mt-6 text-[11px] text-[#736B63]">
                 <div className="flex items-start gap-2 rounded-xl border border-[#252321]/10 bg-[#FAF6EE] p-3">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#C9362B]" />
                   <span className="leading-relaxed">Official AIESEC in SLIIT merchandise.</span>
-                </div>
-                <div className="flex items-start gap-2 rounded-xl border border-[#252321]/10 bg-[#FAF6EE] p-3">
-                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#C9362B]" />
-                  <span className="leading-relaxed">Order now, collect at the seminar.</span>
                 </div>
               </div>
             </div>
