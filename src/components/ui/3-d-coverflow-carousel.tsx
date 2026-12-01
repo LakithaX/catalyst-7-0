@@ -75,15 +75,13 @@ export interface CoverFlowCarouselProps {
 }
 
 export const defaultMerchItems: CarouselItem[] = [
-  { tag: "#SignatureDrop", titleLine1: "DELEGATE TEE", titleLine2: "– BUSHIDO BACK", desc: "Detailed back-print artwork capturing the spirit of purpose, honour and connection", img: "/assets/catalyst-merch/del-black-back.webp", ctaText: "Add to Cart", ctaUrl: "/merch/delegate-tee-black", productId: "delegate-tee-black" },
-  { tag: "#OfficialMerch", titleLine1: "DELEGATE TEE", titleLine2: "– OBSIDIAN BLACK", desc: "Signature heavyweight cotton tee featuring the Catalyst 7.0 crest and Japanese calligraphy", img: "/assets/catalyst-merch/del-black-front.webp", ctaText: "Add to Cart", ctaUrl: "/merch/delegate-tee-black", productId: "delegate-tee-black" },
-  { tag: "#Streetwear", titleLine1: "BUCKET HAT", titleLine2: "– TOKYO EDITION", desc: "Structured all-weather canvas bucket hat with high-density embroidered insignia", img: "/assets/catalyst-merch/del-bucket-hat.webp", ctaText: "Add to Cart", ctaUrl: "/merch/bucket-hat-tokyo", productId: "bucket-hat-tokyo" },
-  { tag: "#LimitedEdition", titleLine1: "DELEGATE TEE", titleLine2: "– PURE IVORY BACK", desc: "Detailed crimson sun & torii gate back-print artwork on heavyweight off-white cotton", img: "/assets/catalyst-merch/del-white-back.webp", ctaText: "Add to Cart", ctaUrl: "/merch/delegate-tee-white", productId: "delegate-tee-white" },
-  { tag: "#LimitedEdition", titleLine1: "DELEGATE TEE", titleLine2: "– PURE IVORY", desc: "Minimalist off-white premium silhouette with understated chest seal embroidery", img: "/assets/catalyst-merch/del-white-front.webp", ctaText: "Add to Cart", ctaUrl: "/merch/delegate-tee-white", productId: "delegate-tee-white" },
+  { tag: "#SignatureDrop", titleLine1: "DELEGATE TEE", titleLine2: "– CRIMSON DUSK", desc: "Heavyweight combed cotton tee featuring the Catalyst 7.0 crest and Bushido back artwork", img: "/assets/catalyst-merch/del-black-back.webp", ctaText: "Add to Cart", ctaUrl: "/merch/delegate-tee-black", productId: "delegate-tee-black" },
+  { tag: "#Streetwear", titleLine1: "CATALYST BUCKET HAT", titleLine2: "– TOKYO EDITION", desc: "Structured all-weather canvas bucket hat with high-density embroidered insignia", img: "/assets/catalyst-merch/del-bucket-hat.webp", ctaText: "Add to Cart", ctaUrl: "/merch/bucket-hat-tokyo", productId: "bucket-hat-tokyo" },
+  { tag: "#LimitedEdition", titleLine1: "DELEGATE TEE", titleLine2: "– CRIMSON DAWN", desc: "Detailed crimson sun & torii gate back-print artwork on heavyweight off-white cotton", img: "/assets/catalyst-merch/del-white-back.webp", ctaText: "Add to Cart", ctaUrl: "/merch/delegate-tee-white", productId: "delegate-tee-white" },
   { tag: "#CollectorPack", titleLine1: "STICKER PACK", titleLine2: "– BUSHIDO SET", desc: "Matte waterproof vinyl decals crafted with authentic Japanese ukiyo-e motifs", img: "/assets/catalyst-merch/stickers-pack-1.webp", ctaText: "Add to Cart", ctaUrl: "/merch/stickers-bushido", productId: "stickers-bushido" },
   { tag: "#CollectorPack", titleLine1: "STICKER PACK", titleLine2: "– SHINOBI SET", desc: "Custom die-cut metallic & matte sticker sheets designed for laptops and gear", img: "/assets/catalyst-merch/stickers-pack-2.webp", ctaText: "Add to Cart", ctaUrl: "/merch/stickers-shinobi", productId: "stickers-shinobi" },
-  { tag: "#Accessory", titleLine1: "WRISTBAND", titleLine2: "– SANDSTONE BEIGE", desc: "High-density jacquard woven seminar band with antique gold locking slider", img: "/assets/catalyst-merch/wristband-beige.webp", ctaText: "Add to Cart", ctaUrl: "/merch/wristband-beige", productId: "wristband-beige" },
-  { tag: "#Accessory", titleLine1: "WRISTBAND", titleLine2: "– IMPERIAL PURPLE", desc: "Rich royal purple woven delegate band adorned with commemorative silver threads", img: "/assets/catalyst-merch/wristband-purple.webp", ctaText: "Add to Cart", ctaUrl: "/merch/wristband-purple", productId: "wristband-purple" },
+  { tag: "#Accessory", titleLine1: "WOVEN WRISTBAND", titleLine2: "– STARLIT SAKURA", desc: "Commemorative Starlit Sakura delegate band embossed with Catalyst 7.0 motifs", img: "/assets/catalyst-merch/wristband-beige.webp", ctaText: "Add to Cart", ctaUrl: "/merch/wristband-beige", productId: "wristband-beige" },
+  { tag: "#Accessory", titleLine1: "WOVEN WRISTBAND", titleLine2: "– MIDNIGHT SAKURA", desc: "Rich Midnight Sakura delegate band adorned with commemorative Catalyst lettering", img: "/assets/catalyst-merch/wristband-purple.webp", ctaText: "Add to Cart", ctaUrl: "/merch/wristband-purple", productId: "wristband-purple" },
   { tag: "#ExclusiveDrop", titleLine1: "SERIES I", titleLine2: "– COMMEMORATIVE", desc: "Official Catalyst 7.0 collector merchandise crafted for AIESEC in SLIIT delegates", img: "/assets/catalyst-merch/S1.webp", ctaText: "Add to Cart", ctaUrl: "/merch/special-series-1", productId: "special-series-1" },
   { tag: "#ExclusiveDrop", titleLine1: "SERIES II", titleLine2: "– SPECIAL RELEASE", desc: "Curated festival showcase collectible commemorating two days of leadership", img: "/assets/catalyst-merch/S2.webp", ctaText: "Add to Cart", ctaUrl: "/merch/special-series-2", productId: "special-series-2" },
 ];
@@ -125,7 +123,7 @@ function computeDims(size: Size, panelH: number, stageW: number) {
   }
   w = Math.max(w, 190);
   h = Math.min(h, w / 0.5);
-  const imgH = clamp(h * 0.55, 110, h - 225);
+  const imgH = clamp(h * 0.51, 110, h - 242);
   return { w: Math.round(w), h: Math.round(h), imgH: Math.round(imgH), shift: Math.round(w * shiftK), scale, rot: size === "mobile" ? 18 : 20 };
 }
 
@@ -144,24 +142,46 @@ export function CoverFlowCarousel({
   const { comingSoon, loading: catalogLoading, error: catalogError, products: liveProducts } = useCatalog();
   const liveById = useMemo(() => new Map(liveProducts.map((p) => [p.id, p])), [liveProducts]);
   const lookup = (id?: string): MerchProduct | undefined => (id ? liveById.get(id) : undefined);
-  // Only published products are shown, with the live price and sizes. Products added in the admin that are not in the
-  // curated list at the top of this file are appended automatically.
+  // Show each published non-pack item once, following Admin-configured display order and live variant labels.
   const items = useMemo<CarouselItem[]>(() => {
-    const curated = itemsProp.filter((it) => !it.productId || liveById.has(it.productId));
-    const shown = new Set(curated.map((it) => it.productId).filter(Boolean));
-    const extra: CarouselItem[] = liveProducts
-      .filter((p) => !shown.has(p.id) && p.category !== "MERCH PACKS")
-      .map((p) => ({
-        tag: "#OfficialMerch",
-        titleLine1: p.name.toUpperCase(),
-        titleLine2: p.variant ? `– ${p.variant.toUpperCase()}` : undefined,
-        desc: p.description,
-        img: p.images[0],
-        ctaText: "Add to Cart",
-        ctaUrl: `/merch/${p.id}`,
-        productId: p.id,
-      }));
-    return [...curated, ...extra];
+    const presetById = new Map<string, CarouselItem>();
+    for (const it of itemsProp) {
+      if (it.productId && !presetById.has(it.productId)) {
+        presetById.set(it.productId, it);
+      }
+    }
+
+    const toItem = (p: MerchProduct, preset?: CarouselItem): CarouselItem => ({
+      tag: p.tag || preset?.tag || "#OfficialMerch",
+      titleLine1: p.name.toUpperCase(),
+      titleLine2: p.variant ? `– ${p.variant.toUpperCase()}` : undefined,
+      desc: p.description || preset?.desc,
+      img: p.images[0] || preset?.img || "",
+      ctaText: preset?.ctaText || "Add to Cart",
+      ctaUrl: `/merch/${p.id}`,
+      productId: p.id,
+    });
+
+    if (itemsProp === defaultMerchItems && liveProducts.length > 0) {
+      const seen = new Set<string>();
+      return liveProducts
+        .filter((p) => p.category !== "MERCH PACKS" && !seen.has(p.id) && (seen.add(p.id), true))
+        .map((p) => toItem(p, presetById.get(p.id)));
+    }
+
+    const seen = new Set<string>();
+    const result: CarouselItem[] = [];
+    for (const it of itemsProp) {
+      if (!it.productId) {
+        result.push(it);
+        continue;
+      }
+      const live = liveById.get(it.productId);
+      if (!live || seen.has(it.productId)) continue;
+      seen.add(it.productId);
+      result.push(toItem(live, it));
+    }
+    return result;
   }, [itemsProp, liveProducts, liveById]);
   // Defensive: if this carousel is ever rendered outside <MerchProvider>, fall back to opening the product page.
   let merch: ReturnType<typeof useMerch> | null = null;
@@ -175,6 +195,7 @@ export function CoverFlowCarousel({
   const [pickedFit, setPickedFit] = useState<Record<string, TeeFit>>({});
   const [pickedSize, setPickedSize] = useState<Record<string, string>>({});
   const [warnId, setWarnId] = useState<string | null>(null);
+  const [viewIdx, setViewIdx] = useState<Record<string, number>>({});
   const total = items.length;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [size, setSize] = useState<Size>("desktop");
@@ -479,6 +500,9 @@ export function CoverFlowCarousel({
                 const visible = Math.abs(offset) <= 1;
                 const sign = Math.sign(offset);
                 const product = lookup(item.productId);
+                const productImages = product?.images?.length ? product.images : [item.img];
+                const activeImgIdx = Math.min(viewIdx[item.productId ?? ""] ?? 0, productImages.length - 1);
+                const displayImg = productImages[activeImgIdx] || item.img;
 
                 const transform = isCenter
                   ? "translate3d(0,0,0) scale(1) rotateY(0deg)"
@@ -486,7 +510,7 @@ export function CoverFlowCarousel({
 
                 return (
                   <div
-                    key={idx}
+                    key={item.productId || idx}
                     aria-hidden={!isCenter}
                     onClick={() => (isCenter ? open(item) : go(idx))}
                     style={{
@@ -530,7 +554,7 @@ export function CoverFlowCarousel({
                         boxShadow: "inset 0 0 0 5px #E6D9C0, inset 0 0 0 6px rgba(201,54,43,0.55)",
                       }}
                     >
-                      {broken[item.img] ? (
+                      {broken[displayImg] ? (
                         <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, color: INK, fontFamily: LABEL, fontWeight: 700, fontSize: 12, letterSpacing: "0.1em" }}>
                           <span style={{ width: 52, height: 52, display: "grid", placeItems: "center", background: RED, color: "#fff", borderRadius: 4, fontFamily: "'Noto Serif JP', serif", fontSize: 28 }}>
                             {(product && CATEGORY_KANJI[product.category]) || "印"}
@@ -539,12 +563,12 @@ export function CoverFlowCarousel({
                         </span>
                       ) : (
                         <img
-                          src={item.img}
+                          src={displayImg}
                           alt={isCenter ? `${item.titleLine1} ${item.titleLine2 ?? ""}` : ""}
                           loading="lazy"
                           decoding="async"
                           draggable={false}
-                          onError={() => setBroken((b) => ({ ...b, [item.img]: true }))}
+                          onError={() => setBroken((b) => ({ ...b, [displayImg]: true }))}
                           style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
                         />
                       )}
@@ -589,6 +613,36 @@ export function CoverFlowCarousel({
                           {CATEGORY_KANJI[product.category] ?? "印"}
                         </span>
                       )}
+                      {isCenter && product && productImages.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setViewIdx((prev) => ({
+                              ...prev,
+                              [product.id]: ((prev[product.id] ?? 0) + 1) % productImages.length,
+                            }));
+                          }}
+                          style={{
+                            position: "absolute",
+                            bottom: 10,
+                            right: 10,
+                            fontFamily: LABEL,
+                            fontWeight: 700,
+                            fontSize: 10,
+                            letterSpacing: "0.08em",
+                            color: INK,
+                            background: "rgba(255,255,255,0.92)",
+                            border: "1px solid rgba(37,35,33,0.22)",
+                            borderRadius: 999,
+                            padding: "4px 10px",
+                            cursor: "pointer",
+                            boxShadow: "0 2px 6px rgba(37,35,33,0.12)",
+                          }}
+                        >
+                          {/-front\b/i.test(displayImg) ? "Show Back" : "Show Front"}
+                        </button>
+                      )}
                     </div>
 
                     {/* Text area: always visible, sits directly under the image */}
@@ -600,7 +654,7 @@ export function CoverFlowCarousel({
                         alignItems: "center",
                         justifyContent: "center",
                         gap: 2,
-                        padding: "8px 12px 12px",
+                        padding: "6px 12px 14px",
                         textAlign: "center",
                       }}
                     >
@@ -608,7 +662,7 @@ export function CoverFlowCarousel({
                         style={{
                           fontFamily: JANSINA,
                           fontWeight: 400,
-                          fontSize: size === "mobile" ? "1.75rem" : "2.1rem",
+                          fontSize: size === "mobile" ? "1.65rem" : "2rem",
                           letterSpacing: "0.03em",
                           lineHeight: 1.05,
                           color: INK,
@@ -618,7 +672,7 @@ export function CoverFlowCarousel({
                         {item.titleLine1}
                       </h3>
                       {item.titleLine2 && (
-                        <span style={{ fontFamily: HEAD, fontWeight: 700, fontSize: size === "mobile" ? "0.95rem" : "1.05rem", letterSpacing: "0.04em", color: RED_DARK }}>
+                        <span style={{ fontFamily: HEAD, fontWeight: 700, fontSize: size === "mobile" ? "0.9rem" : "1rem", letterSpacing: "0.04em", lineHeight: 1.25, color: RED_DARK }}>
                           {item.titleLine2}
                         </span>
                       )}
@@ -772,12 +826,12 @@ export function CoverFlowCarousel({
                             handleCta(item);
                           }}
                           style={{
-                            marginTop: 8,
+                            marginTop: 6,
                             display: "inline-flex",
                             alignItems: "center",
                             justifyContent: "center",
                             gap: 8,
-                            minHeight: 44,
+                            minHeight: 42,
                             padding: "0 22px",
                             whiteSpace: "nowrap",
                             borderRadius: 999,

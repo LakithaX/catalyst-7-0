@@ -355,7 +355,7 @@ export const ProductDetailPage: React.FC = () => {
                   </button>
 
                   <div className="absolute bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full border border-[#E5DDD0] bg-white/95 px-3.5 py-1 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#C9362B] shadow-xs">
-                    {activeImageIndex === 0 ? 'FRONT VIEW' : 'BUSHIDO BACK ARTWORK'}
+                    {/-front\b/i.test(images[activeImageIndex] || '') ? 'FRONT VIEW' : 'BACK ARTWORK'}
                   </div>
                 </>
               )}

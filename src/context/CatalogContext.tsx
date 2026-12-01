@@ -42,6 +42,21 @@ const LEGACY_TEE_FRONT_URLS = new Set([
   '/assets/catalyst-merch/del-white-front.png',
 ]);
 
+const LEGACY_VARIANT_RENAMES: Record<string, { legacy: string; current: string }> = {
+  'delegate-tee-black': { legacy: 'OBSIDIAN BLACK', current: 'CRIMSON DUSK' },
+  'delegate-tee-white': { legacy: 'PURE IVORY', current: 'CRIMSON DAWN' },
+  'wristband-beige': { legacy: 'SANDSTONE BEIGE', current: 'STARLIT SAKURA' },
+  'wristband-purple': { legacy: 'IMPERIAL PURPLE', current: 'MIDNIGHT SAKURA' },
+};
+
+function resolveVariantLabel(id: string, rawLabel: string): string {
+  const entry = LEGACY_VARIANT_RENAMES[id];
+  if (entry && rawLabel.trim().toUpperCase() === entry.legacy) {
+    return entry.current;
+  }
+  return rawLabel;
+}
+
 /** Prefer back-print catalog defaults over legacy front-only seeded URLs while honoring admin uploads. */
 function resolveProductImages(dbImageUrl: string, fallbackImages?: string[]): string[] {
   if (!fallbackImages?.length) return dbImageUrl ? [dbImageUrl] : [];
@@ -157,7 +172,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
           ...original,
           id: p.id,
           name: p.name,
-          variant: p.variant_label,
+          variant: resolveVariantLabel(p.id, p.variant_label),
           category: p.category,
           description: p.description,
           images: resolveProductImages(p.image_url, original?.images),

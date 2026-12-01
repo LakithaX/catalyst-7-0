@@ -130,7 +130,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   {
     id: 'delegate-tee-black',
     name: 'DELEGATE TEE',
-    variant: 'OBSIDIAN BLACK',
+    variant: 'CRIMSON DUSK',
     category: 'APPAREL',
     images: [
       '/assets/catalyst-merch/del-black-back.webp',
@@ -195,7 +195,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   {
     id: 'delegate-tee-white',
     name: 'DELEGATE TEE',
-    variant: 'PURE IVORY',
+    variant: 'CRIMSON DAWN',
     category: 'APPAREL',
     images: [
       '/assets/catalyst-merch/del-white-back.webp',
@@ -275,11 +275,11 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   {
     id: 'wristband-beige',
     name: 'WOVEN WRISTBAND',
-    variant: 'SANDSTONE BEIGE',
+    variant: 'STARLIT SAKURA',
     category: 'ACCESSORIES',
     images: ['/assets/catalyst-merch/wristband-beige.webp'],
     description:
-      'Commemorative Sandstone Beige silicone & woven seminar band embossed with Catalyst 7.0 & Dare Beyond Definition motifs.',
+      'Commemorative Starlit Sakura silicone & woven seminar band embossed with Catalyst 7.0 & Dare Beyond Definition motifs.',
     variantPrices: { '': 350 },
     tag: '#Accessory',
     claimStatus: 'BADGE ESSENTIAL',
@@ -297,11 +297,11 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   {
     id: 'wristband-purple',
     name: 'WOVEN WRISTBAND',
-    variant: 'IMPERIAL PURPLE',
+    variant: 'MIDNIGHT SAKURA',
     category: 'ACCESSORIES',
     images: ['/assets/catalyst-merch/wristband-purple.webp'],
     description:
-      'Commemorative Imperial Purple edition honoring the delegate spirit of AIESEC in SLIIT.',
+      'Commemorative Midnight Sakura edition honoring the delegate spirit of AIESEC in SLIIT.',
     variantPrices: { '': 350 },
     tag: '#Accessory',
     claimStatus: 'OFFICIAL PRE-ORDER',
