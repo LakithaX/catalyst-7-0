@@ -16,6 +16,13 @@ import {
   Ruler,
 } from 'lucide-react';
 import { MerchProduct, resolveVariantPrice } from '../data/merchProducts';
+import {
+  PACKS,
+  formatPackColorSelection,
+  type TeeColorId,
+  type WristbandColorId,
+} from '../data/merchPacks';
+import { PackColorSelector } from '../components/merch/PackColorSelector';
 import { parseFitSizeVariant, makeFitSizeVariant, TEE_SIZES, type TeeFit, type TeeSizeCode } from '../data/sizeCharts';
 import { SizeChartPanel } from '../components/merch/SizeChartPanel';
 import { useMerch } from '../context/MerchContext';
@@ -45,11 +52,15 @@ export const ProductDetailPage: React.FC = () => {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedFit, setSelectedFit] = useState<TeeFit>('regular');
   const [selectedSize, setSelectedSize] = useState<string | undefined>(undefined);
+  const [teeColor, setTeeColor] = useState<TeeColorId>('black');
+  const [wristbandColor, setWristbandColor] = useState<WristbandColorId>('purple');
   const [showSizeChart, setShowSizeChart] = useState(false);
   const [sizeError, setSizeError] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isClaimedEffect, setIsClaimedEffect] = useState(false);
   const [showBar, setShowBar] = useState(false);
+
+  const packMeta = PACKS.find((p) => p.productId === product?.id);
 
   const pageRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
@@ -59,6 +70,8 @@ export const ProductDetailPage: React.FC = () => {
   useEffect(() => {
     setActiveImageIndex(0);
     setSelectedFit('regular');
+    setTeeColor('black');
+    setWristbandColor('purple');
     setShowSizeChart(false);
     setSizeError(false);
     setIsClaimedEffect(false);
@@ -189,7 +202,9 @@ export const ProductDetailPage: React.FC = () => {
     }
 
     setSizeError(false);
-    addToCart(product, selectedSize, 1);
+    const finalSize = selectedSize || (allSizes.length === 1 ? allSizes[0] : undefined);
+    const colorSummary = packMeta ? formatPackColorSelection(packMeta.items, teeColor, wristbandColor) : undefined;
+    addToCart(product, finalSize, 1, colorSummary || undefined);
     setIsClaimedEffect(true);
 
     setTimeout(() => {
@@ -437,8 +452,8 @@ export const ProductDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Size Selection (Fit + Size for Tees/Packs, or standard single-dimension sizes) */}
-              {product.options?.sizes && product.options.sizes.length > 0 && (
+              {/* Size & Colour Selection */}
+              {((product.options?.sizes && product.options.sizes.length > 0) || packMeta) && (
                 <div ref={sizeRef} className="mb-6 space-y-4">
                   {hasFitSelection ? (
                     <>
@@ -535,7 +550,7 @@ export const ProductDetailPage: React.FC = () => {
                         />
                       )}
                     </>
-                  ) : (
+                  ) : product.options?.sizes && product.options.sizes.length > 0 ? (
                     <div>
                       <div className="mb-2 flex items-center justify-between">
                         <label className="font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-[0.2em] text-[#252321]">
@@ -571,6 +586,26 @@ export const ProductDetailPage: React.FC = () => {
                           );
                         })}
                       </div>
+                    </div>
+                  ) : null}
+
+                  {packMeta && (
+                    <div className="rounded-2xl border border-[#E5DDD0] bg-[#FAF6EE]/80 p-4">
+                      <PackColorSelector
+                        items={packMeta.items}
+                        teeColor={teeColor}
+                        wristbandColor={wristbandColor}
+                        onTeeColorChange={setTeeColor}
+                        onWristbandColorChange={setWristbandColor}
+                        teeLabel={hasFitSelection ? '3. SELECT T-SHIRT COLOUR' : 'SELECT T-SHIRT COLOUR'}
+                        wristbandLabel={
+                          packMeta.items.includes('tee')
+                            ? hasFitSelection
+                              ? '4. SELECT WRISTBAND COLOUR'
+                              : 'SELECT WRISTBAND COLOUR'
+                            : 'SELECT WRISTBAND COLOUR'
+                        }
+                      />
                     </div>
                   )}
                 </div>

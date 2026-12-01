@@ -4,6 +4,68 @@
 // ============================================================================
 export type Size = 'regular' | 'oversized';
 export type ItemKey = 'tee' | 'wristband' | 'stickers' | 'hat';
+export type TeeColorId = 'black' | 'white';
+export type WristbandColorId = 'purple' | 'beige';
+
+export interface ColorChoice<Id extends string> {
+  id: Id;
+  name: string;
+  shortName: string;
+  swatch: string;
+  image: string;
+}
+
+export const TEE_COLORS: ColorChoice<TeeColorId>[] = [
+  {
+    id: 'black',
+    name: 'Obsidian Black',
+    shortName: 'Black',
+    swatch: '#1B1918',
+    image: '/assets/catalyst-merch/del-black-back.webp',
+  },
+  {
+    id: 'white',
+    name: 'Pure Ivory',
+    shortName: 'White',
+    swatch: '#FAF6EE',
+    image: '/assets/catalyst-merch/del-white-back.webp',
+  },
+];
+
+export const WRISTBAND_COLORS: ColorChoice<WristbandColorId>[] = [
+  {
+    id: 'purple',
+    name: 'Midnight Purple',
+    shortName: 'Purple',
+    swatch: '#492B3D',
+    image: '/assets/catalyst-merch/wristband-purple.webp',
+  },
+  {
+    id: 'beige',
+    name: 'Sandstone Beige',
+    shortName: 'Beige',
+    swatch: '#D6C9B4',
+    image: '/assets/catalyst-merch/wristband-beige.webp',
+  },
+];
+
+/** Formats selected pack colors into a compact customer & admin readable summary. */
+export function formatPackColorSelection(
+  items: ItemKey[],
+  teeColor: TeeColorId,
+  wristbandColor: WristbandColorId
+): string {
+  const parts: string[] = [];
+  if (items.includes('tee')) {
+    const t = TEE_COLORS.find((c) => c.id === teeColor) || TEE_COLORS[0];
+    parts.push(`${t.shortName} Tee`);
+  }
+  if (items.includes('wristband')) {
+    const w = WRISTBAND_COLORS.find((c) => c.id === wristbandColor) || WRISTBAND_COLORS[0];
+    parts.push(`${w.shortName} Wristband`);
+  }
+  return parts.join(' · ');
+}
 
 /** Fallback Early Bird flag & 10-day deadline (ISO 8601 +05:30). Overridden by Supabase shop_settings when available. */
 export const EARLY_BIRD_ACTIVE = true;

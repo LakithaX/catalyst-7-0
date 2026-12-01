@@ -6,6 +6,9 @@ import { useMerch } from '../../context/MerchContext';
 import {
   ITEM_PRICES,
   PACKS,
+  TEE_COLORS,
+  WRISTBAND_COLORS,
+  formatPackColorSelection,
   itemLabel,
   lkr,
   packPrice,
@@ -14,11 +17,14 @@ import {
   type ItemKey,
   type MerchPack,
   type Size,
+  type TeeColorId,
+  type WristbandColorId,
 } from '../../data/merchPacks';
 import { PACK_PRODUCTS } from '../../data/merchProducts';
 import { TEE_SIZES, makeFitSizeVariant, type TeeSizeCode } from '../../data/sizeCharts';
 import { EarlyBirdCountdown, useEarlyBirdCountdown } from './EarlyBirdCountdown';
 import { SizeChartPanel } from './SizeChartPanel';
+import { PackColorSelector } from './PackColorSelector';
 
 const ITEM_KANJI: Record<ItemKey, string> = { tee: '衣', wristband: '輪', stickers: '印', hat: '帽' };
 
@@ -50,6 +56,8 @@ function PackBundleCard({
   const { addToCart, openCart } = useMerch();
   const [cardFit, setCardFit] = useState<Size>(fit);
   const [selectedSize, setSelectedSize] = useState<TeeSizeCode | undefined>(undefined);
+  const [teeColor, setTeeColor] = useState<TeeColorId>('black');
+  const [wristbandColor, setWristbandColor] = useState<WristbandColorId>('purple');
   const [sizeError, setSizeError] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
@@ -64,6 +72,10 @@ function PackBundleCard({
   const sep = separateTotal(pack, effectiveFit);
   const save = packSaving(pack, effectiveFit, earlyBirdLive);
 
+  const selectedTeeChoice = TEE_COLORS.find((c) => c.id === teeColor) || TEE_COLORS[0];
+  const selectedWristbandChoice = WRISTBAND_COLORS.find((c) => c.id === wristbandColor) || WRISTBAND_COLORS[0];
+  const colorSummary = formatPackColorSelection(pack.items, teeColor, wristbandColor);
+
   const handleAddPack = () => {
     const targetProduct = liveProduct || PACK_PRODUCTS.find((p) => p.id === pack.productId);
     if (!targetProduct) return;
@@ -74,7 +86,7 @@ function PackBundleCard({
     }
     setSizeError(false);
     const variantSize = pack.hasFit && selectedSize ? makeFitSizeVariant(effectiveFit, selectedSize) : (liveProduct?.options?.sizes?.[0] || 'ONE SIZE');
-    addToCart(targetProduct, variantSize, 1);
+    addToCart(targetProduct, variantSize, 1, colorSummary || undefined);
     setJustAdded(true);
     window.setTimeout(() => {
       setJustAdded(false);
@@ -145,28 +157,52 @@ function PackBundleCard({
         </div>
 
         <ul className="mt-2.5 flex flex-wrap gap-1.5">
-          {pack.items.map((k) => (
-            <li
-              key={k}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5DDD0] bg-[#FAF6EE] py-1 pl-1 pr-3"
-            >
-              <span
-                aria-hidden="true"
-                className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#C9362B] text-[11px] font-bold text-white"
+          {pack.items.map((k) => {
+            const swatch =
+              k === 'tee'
+                ? selectedTeeChoice.swatch
+                : k === 'wristband'
+                  ? selectedWristbandChoice.swatch
+                  : undefined;
+            const colorTag =
+              k === 'tee'
+                ? selectedTeeChoice.shortName
+                : k === 'wristband'
+                  ? selectedWristbandChoice.shortName
+                  : undefined;
+            return (
+              <li
+                key={k}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E5DDD0] bg-[#FAF6EE] py-1 pl-1 pr-3"
               >
-                {ITEM_KANJI[k]}
-              </span>
-              <span className="whitespace-nowrap font-['Montserrat',sans-serif] text-[11px] font-bold leading-none text-[#252321]">
-                {itemLabel(k, effectiveFit)}
-                <span className="ml-1.5 hidden font-medium text-[#736B63] sm:inline">{lkr(ITEM_PRICES[k][effectiveFit])}</span>
-              </span>
-            </li>
-          ))}
+                <span
+                  aria-hidden="true"
+                  className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#C9362B] text-[11px] font-bold text-white"
+                >
+                  {ITEM_KANJI[k]}
+                </span>
+                <span className="inline-flex items-center whitespace-nowrap font-['Montserrat',sans-serif] text-[11px] font-bold leading-none text-[#252321]">
+                  {itemLabel(k, effectiveFit)}
+                  {swatch && colorTag && (
+                    <span className="ml-1.5 inline-flex items-center gap-1 font-semibold text-[#59524C]">
+                      <span
+                        aria-hidden="true"
+                        className="inline-block h-2 w-2 rounded-full border border-[#252321]/30"
+                        style={{ backgroundColor: swatch }}
+                      />
+                      {colorTag}
+                    </span>
+                  )}
+                  <span className="ml-1.5 hidden font-medium text-[#736B63] sm:inline">{lkr(ITEM_PRICES[k][effectiveFit])}</span>
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
-      {/* Fit & Size Controls */}
-      <div className="mt-3 rounded-xl border border-[#E5DDD0] bg-[#FAF6EE]/70 p-2.5">
+      {/* Fit, Size & Colour Controls */}
+      <div className="mt-3 space-y-3 rounded-xl border border-[#E5DDD0] bg-[#FAF6EE]/70 p-2.5">
         {pack.hasFit ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -196,7 +232,7 @@ function PackBundleCard({
               </button>
             </div>
 
-            <div className="mt-2">
+            <div>
               <div className="mb-1 flex items-center justify-between">
                 <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#59524C]">
                   T-Shirt Size
@@ -244,6 +280,15 @@ function PackBundleCard({
             </span>
           </div>
         )}
+
+        <PackColorSelector
+          items={pack.items}
+          teeColor={teeColor}
+          wristbandColor={wristbandColor}
+          onTeeColorChange={setTeeColor}
+          onWristbandColorChange={setWristbandColor}
+          compact
+        />
       </div>
 
       {/* Price & Add to Cart */}

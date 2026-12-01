@@ -34,7 +34,7 @@ export async function submitRegistration(key: string, answers: Record<string, st
   return { ...registration, emailPromise };
 }
 
-export type OrderQuote = { items: { variant_id: string; quantity: number }[]; totalMinor: number };
+export type OrderQuote = { items: { variant_id: string; quantity: number; color?: string }[]; totalMinor: number };
 export async function quoteOrder(cart: CartItem[]): Promise<OrderQuote> {
   if (!cart.length) throw new Error('Your bag is empty.');
   const db = requireSupabase();
@@ -61,8 +61,10 @@ export async function quoteOrder(cart: CartItem[]): Promise<OrderQuote> {
       standard_price_minor?: number | null;
     })[];
     const wantedSize = item.size || '';
+    const wantedColor = (item.customColor || '').trim();
     const normalizedWanted = wantedSize.trim().toLowerCase();
     const variant =
+      (wantedColor && productVariants.find(v => v.size === wantedSize && (v.color || '').trim() === wantedColor)) ||
       productVariants.find(v => v.size === wantedSize) ||
       productVariants.find(v => (v.size || '').trim().toLowerCase() === normalizedWanted) ||
       (productVariants.length === 1 && (!wantedSize || wantedSize === 'ONE SIZE') && (!productVariants[0].size || productVariants[0].size.trim().toUpperCase().startsWith('ONE SIZE'))
@@ -84,7 +86,11 @@ export async function quoteOrder(cart: CartItem[]): Promise<OrderQuote> {
           ? variant.standard_price_minor
           : variant.price_minor;
     totalMinor += unitMinor * item.quantity;
-    return { variant_id: variant.id, quantity: item.quantity };
+    return {
+      variant_id: variant.id,
+      quantity: item.quantity,
+      ...(wantedColor ? { color: wantedColor } : {}),
+    };
   });
   return { items, totalMinor };
 }

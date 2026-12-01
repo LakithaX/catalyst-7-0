@@ -218,3 +218,82 @@ body:has(.admin-root){overscroll-behavior-y:none}
 .admin-logout-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 12px;border:1px solid #dfd1bd;border-radius:10px;background:#fffaf1;color:#6e625e;white-space:nowrap;font-size:12px}@media(max-width:480px){.admin-header-actions{gap:6px;flex-wrap:wrap;justify-content:flex-end}.admin-logout-button{padding:8px;font-size:11px}}
 
 .admin-merch-image-upload{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap}.admin-merch-image-upload img{width:180px;height:180px;object-fit:contain;border-radius:12px;background:#fff;border:1px solid #dfd1bd}.admin-merch-image-upload label{flex:1;min-width:200px}.admin-merch-image-upload small{display:block;margin-top:8px;line-height:1.6}
+
+/* Keep Admin -> Merchandise cards, controls, inputs, and buttons inside the viewport at every width. */
+.admin-root .admin-merch,
+.admin-root .admin-shop-control,
+.admin-root .admin-product-form,
+.admin-root .admin-variant-editor {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.admin-root .admin-shop-control > div,
+.admin-root .admin-merch fieldset,
+.admin-root .admin-merch-image-upload label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-root .admin-error {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.admin-root .admin-error button {
+  min-height: 38px;
+  flex-shrink: 0;
+  font-weight: 600;
+  color: #9e2722;
+}
+.admin-root .admin-merch-early-bird {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px 18px;
+}
+.admin-root .admin-merch-early-bird-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.admin-root .admin-merch-early-bird-date {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-root .admin-merch-early-bird-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-root .admin-merch-early-bird-actions button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .admin-root .admin-shop-control {
+    align-items: flex-start;
+  }
+  .admin-root .admin-merch-early-bird-date {
+    flex: 1 1 100%;
+  }
+  .admin-root .admin-merch-early-bird-actions {
+    width: 100%;
+  }
+  .admin-root .admin-merch-early-bird-actions button {
+    flex: 1 1 130px;
+  }
+  .admin-root .admin-merch-image-upload img {
+    width: 100%;
+    max-width: 180px;
+    height: auto;
+    aspect-ratio: 1;
+  }
+}

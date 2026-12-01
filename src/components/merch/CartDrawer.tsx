@@ -108,11 +108,20 @@ export const CartDrawer: React.FC = () => {
                         {item.variant}
                       </p>
 
-                      {/* Size Badge */}
-                      {item.size && (
-                        <span className="inline-block px-2 py-0.5 rounded bg-[#FAF6EE] border border-[#E5DDD0] text-[10px] font-mono text-[#C9362B] font-bold mb-2">
-                          SIZE: {item.size}
-                        </span>
+                      {/* Size & Colour Badges */}
+                      {(item.size || item.customColor) && (
+                        <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                          {item.size && (
+                            <span className="inline-block px-2 py-0.5 rounded bg-[#FAF6EE] border border-[#E5DDD0] text-[10px] font-mono text-[#C9362B] font-bold">
+                              SIZE: {item.size}
+                            </span>
+                          )}
+                          {item.customColor && (
+                            <span className="inline-block px-2 py-0.5 rounded bg-[#FAF6EE] border border-[#E5DDD0] text-[10px] font-mono text-[#252321] font-semibold">
+                              {item.customColor}
+                            </span>
+                          )}
+                        </div>
                       )}
 
                       {/* Quantity & Delete Controls */}

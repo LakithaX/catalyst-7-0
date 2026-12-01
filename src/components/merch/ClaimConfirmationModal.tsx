@@ -486,7 +486,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                             <span className="min-w-0 flex-1">
                               <span className="block truncate font-['Jansina','Bison',sans-serif] text-sm font-bold tracking-wide">{item.name}</span>
                               <span className="block truncate text-[10px] font-semibold uppercase tracking-wider text-[#C9362B]">
-                                {item.variant} {item.size ? `· SIZE ${item.size}` : ''}
+                                {item.variant}{item.size ? ` · SIZE ${item.size}` : ''}{item.customColor ? ` · ${item.customColor}` : ''}
                               </span>
                             </span>
                             <span className="font-mono text-[#736B63]">×{item.quantity}</span>

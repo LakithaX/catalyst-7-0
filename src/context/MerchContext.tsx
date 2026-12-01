@@ -11,6 +11,7 @@ export interface CartItem {
   category: string;
   image: string;
   size?: string;
+  customColor?: string;
   quantity: number;
   claimStatus: string;
   priceLkr?: number;
@@ -19,7 +20,7 @@ export interface CartItem {
 
 interface MerchContextType {
   cartItems: CartItem[];
-  addToCart: (product: MerchProduct, size?: string, quantity?: number) => void;
+  addToCart: (product: MerchProduct, size?: string, quantity?: number, customColor?: string) => void;
   removeFromCart: (cartId: string) => void;
   updateQuantity: (cartId: string, quantity: number) => void;
   clearCart: () => void;
@@ -101,8 +102,11 @@ export const MerchProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const addToCart = useCallback(
-    (product: MerchProduct, size?: string, quantity: number = 1) => {
-      const cartId = size ? `${product.id}-${size}` : `${product.id}-default`;
+    (product: MerchProduct, size?: string, quantity: number = 1, customColor?: string) => {
+      const normalizedColor = customColor?.trim() || '';
+      const colorSlug = normalizedColor ? `-${normalizedColor.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : '';
+      const baseCartId = size ? `${product.id}-${size}` : `${product.id}-default`;
+      const cartId = `${baseCartId}${colorSlug}`;
       const unitPrice = resolveVariantPrice(product, size);
       const unitPriceDisplay = `LKR ${unitPrice.toLocaleString('en-LK')}`;
 
@@ -128,6 +132,7 @@ export const MerchProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               category: product.category,
               image: product.images[0],
               size,
+              customColor: normalizedColor || undefined,
               quantity,
               claimStatus: product.claimStatus,
               priceLkr: unitPrice,
@@ -137,7 +142,8 @@ export const MerchProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       });
 
-      showToast(`Added ${product.name} (${product.variant}) to your claim list`);
+      const details = normalizedColor ? `${product.variant} · ${normalizedColor}` : product.variant;
+      showToast(`Added ${product.name} (${details}) to your claim list`);
     },
     [showToast, products]
   );

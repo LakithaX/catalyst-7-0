@@ -245,6 +245,11 @@ export const CartPage: React.FC = () => {
                               SIZE: {item.size}
                             </span>
                           )}
+                          {item.customColor && (
+                            <span className="inline-block rounded border border-[#E5DDD0] bg-[#FAF6EE] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#252321]">
+                              {item.customColor}
+                            </span>
+                          )}
                           {item.priceDisplay && (
                             <span className="inline-block rounded border border-[#C9362B]/30 bg-[#C9362B]/10 px-2.5 py-0.5 font-['Jansina','Zen_Antique','Shippori_Mincho','Noto_Serif_JP',serif] text-xs font-black tracking-wider text-[#C9362B]">
                               {item.priceDisplay}

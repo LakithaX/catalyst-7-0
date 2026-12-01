@@ -232,42 +232,13 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
       </div>
 
       {/* EARLY BIRD OFFER & COUNTDOWN */}
-      <div className="admin-shop-control" style={{ flexWrap: 'wrap', gap: 16 }}>
-        <div style={{ flex: '1 1 280px' }}>
+      <div className="admin-shop-control admin-merch-early-bird">
+        <div className="min-w-0">
           <span className="admin-eyebrow">EARLY BIRD OFFER &amp; COUNTDOWN</span>
           <h2>{earlyBirdActive ? 'Early-bird bundle prices are active' : 'Early-bird offer is off'}</h2>
           <p>{earlyBirdActive
             ? 'The 10-day countdown and discounted Early Bird pack prices apply across the home popup, home section, and /merch store until the end date.'
             : 'Standard pack prices are shown everywhere and the countdown is hidden.'}</p>
-          <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-            <label style={{ fontSize: 12, fontWeight: 600 }}>
-              Ends at:{' '}
-              <input
-                type="datetime-local"
-                readOnly={readOnly}
-                disabled={readOnly || !ready || busy}
-                value={earlyBirdEndInput}
-                onChange={e => setEarlyBirdEndInput(e.target.value)}
-                style={{ marginLeft: 6, padding: '6px 10px', borderRadius: 8, border: '1px solid #d5cab9', background: '#fff' }}
-              />
-            </label>
-            {!readOnly && (
-              <>
-                <button type="button" disabled={!ready || busy} onClick={() => void saveEarlyBird(earlyBirdActive, earlyBirdEndInput)}
-                  style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid #252321', background: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                  Save end date
-                </button>
-                <button type="button" disabled={!ready || busy} onClick={() => {
-                  const tenDays = toDatetimeLocalValue(new Date(Date.now() + 10 * 86400 * 1000).toISOString());
-                  setEarlyBirdEndInput(tenDays);
-                  void saveEarlyBird(true, tenDays);
-                }}
-                  style={{ padding: '6px 14px', borderRadius: 8, border: 'none', background: '#B51E23', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                  Reset to +10 days
-                </button>
-              </>
-            )}
-          </div>
         </div>
         <button type="button" role="switch" aria-checked={earlyBirdActive} aria-label="Toggle Early Bird offer"
           className={`admin-shop-switch ${earlyBirdActive ? 'on' : ''}`}
@@ -275,6 +246,35 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
           onClick={() => void saveEarlyBird(!earlyBirdActive, earlyBirdEndInput)}>
           <span />
         </button>
+        <div className="admin-merch-early-bird-controls">
+          <label className="admin-merch-early-bird-date" style={{ fontSize: 12, fontWeight: 600 }}>
+            Ends at
+            <input
+              type="datetime-local"
+              readOnly={readOnly}
+              disabled={readOnly || !ready || busy}
+              value={earlyBirdEndInput}
+              onChange={e => setEarlyBirdEndInput(e.target.value)}
+              style={{ minHeight: 44, background: '#fff' }}
+            />
+          </label>
+          {!readOnly && (
+            <div className="admin-merch-early-bird-actions">
+              <button type="button" disabled={!ready || busy} onClick={() => void saveEarlyBird(earlyBirdActive, earlyBirdEndInput)}
+                style={{ border: '1px solid #252321', background: '#fff', color: '#252321' }}>
+                Save end date
+              </button>
+              <button type="button" disabled={!ready || busy} onClick={() => {
+                const tenDays = toDatetimeLocalValue(new Date(Date.now() + 10 * 86400 * 1000).toISOString());
+                setEarlyBirdEndInput(tenDays);
+                void saveEarlyBird(true, tenDays);
+              }}
+                style={{ border: 'none', background: '#B51E23', color: '#fff' }}>
+                Reset to +10 days
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {!editing ? (
@@ -333,6 +333,11 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
                       </>
                     )}
                   </div>
+                  {confirmDeleteId === p.id && error && (
+                    <p role="alert" style={{ marginTop: 10, color: '#9e2722', fontSize: 12, lineHeight: 1.5 }}>
+                      {error}
+                    </p>
+                  )}
                 </div>
               </article>
             ))}
@@ -350,7 +355,7 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
           <button className="admin-text-button" disabled={busy} onClick={() => setEditing(false)}><ArrowLeft size={15} />Back to catalogue</button>
           <form className="admin-product-form" onSubmit={submit}>
             <h2>{readOnly ? 'View merchandise' : creating ? 'Create merchandise' : 'Edit merchandise'}</h2>
-            <fieldset disabled={readOnly || busy} style={{ border: 0, padding: 0, margin: 0 }}>
+            <fieldset disabled={readOnly || busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, width: '100%' }}>
               <div className="admin-form-grid">
                 <label>Product name<input required maxLength={150} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
                 <label>Product ID<input required disabled={!creating} pattern="[a-z0-9][a-z0-9-]{0,79}" placeholder="catalyst-tote" value={form.id} onChange={e => setForm({ ...form, id: e.target.value })} /><small>Unique lowercase ID with hyphens.</small></label>
@@ -386,7 +391,7 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
                         type="button"
                         disabled={busy}
                         onClick={() => void removeProduct(selected)}
-                        style={{ borderRadius: 100, padding: '12px 18px', border: '1px solid #b51e23', background: '#b51e23', color: '#fffaf1', fontSize: 11, fontWeight: 600 }}
+                        style={{ minHeight: 44, borderRadius: 100, padding: '12px 18px', border: '1px solid #b51e23', background: '#b51e23', color: '#fffaf1', fontSize: 11, fontWeight: 600 }}
                       >
                         Confirm remove
                       </button>
@@ -394,7 +399,7 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
                         type="button"
                         disabled={busy}
                         onClick={() => setConfirmDeleteId(null)}
-                        style={{ borderRadius: 100, padding: '12px 18px', border: '1px solid #dfd0ba', background: '#f5ebdc', color: '#796751', fontSize: 11, fontWeight: 600 }}
+                        style={{ minHeight: 44, borderRadius: 100, padding: '12px 18px', border: '1px solid #dfd0ba', background: '#f5ebdc', color: '#796751', fontSize: 11, fontWeight: 600 }}
                       >
                         Cancel
                       </button>
@@ -404,7 +409,7 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
                       type="button"
                       disabled={busy}
                       onClick={() => { setError(''); setMessage(''); setConfirmDeleteId(selected.id); }}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 100, padding: '12px 18px', border: '1px solid #dfd0ba', background: '#f5ebdc', color: '#a03227', fontSize: 11, fontWeight: 600 }}
+                      style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 100, padding: '12px 18px', border: '1px solid #dfd0ba', background: '#f5ebdc', color: '#a03227', fontSize: 11, fontWeight: 600 }}
                     >
                       <Trash2 size={14} aria-hidden="true" />
                       <span>Remove product</span>
@@ -412,6 +417,11 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
                   )
                 )}
               </div>
+            )}
+            {!creating && selected && confirmDeleteId === selected.id && error && (
+              <p role="alert" style={{ marginTop: 10, color: '#9e2722', fontSize: 12, lineHeight: 1.5 }}>
+                {error}
+              </p>
             )}
           </form>
           {!creating && selected && (

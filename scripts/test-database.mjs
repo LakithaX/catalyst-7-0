@@ -426,5 +426,28 @@ await db.query("select public.admin_delete_product('special-series-1')");
 assert.equal((await db.query("select count(*)::int n from public.products where id='special-series-1'")).rows[0].n,0);checks++;
 assert.equal((await db.query("select count(*)::int n from public.product_variants where product_id='special-series-1'")).rows[0].n,0);checks++;
 assert.equal((await db.query("select count(*)::int n from public.audit_events where action='product_deleted:special-series-1'")).rows[0].n,1);checks++;
+// Multiple merch pack color choices for the same pack size persist as separate order lines and propagate to email jobs.
+const packVariant=(await db.query("select id,price_minor from public.product_variants where sku='pack-full-Regular - M'")).rows[0];
+const colorKey='20000000-0000-4000-8000-000000000009';
+await identity(delegate);
+const colorReceipt=delegate+'/payment/color-test';
+await db.query("insert into storage.objects(bucket_id,name,metadata) values('payment-receipts',$1,$2)",[colorReceipt,JSON.stringify({size:100,mimetype:'application/pdf'})]);
+const colorItems=JSON.stringify([
+  {variant_id:packVariant.id,quantity:1,color:'Black Tee · Purple Wristband'},
+  {variant_id:packVariant.id,quantity:2,color:'White Tee · Beige Wristband'},
+]);
+const colorOrder=(await db.query('select public.place_preorder($1,$2,$3,$4,$5) result',[
+  colorKey,colorItems,packVariant.price_minor*3,
+  JSON.stringify({storage_key:colorReceipt,original_name:'color-receipt.pdf'}),
+  JSON.stringify({name:'Color Tester',email:'color@example.test',phone:'0771234567'})
+])).rows[0].result;
+const savedLines=(await db.query('select variant_label,color,quantity from public.order_items where order_id=$1 order by color',[colorOrder.id])).rows;
+assert.equal(savedLines.length,2);checks++;
+assert.equal(savedLines[0].color,'Black Tee · Purple Wristband');checks++;
+assert.equal(savedLines[1].color,'White Tee · Beige Wristband');checks++;
+assert.match(savedLines[1].variant_label,/White Tee · Beige Wristband/);checks++;
+await identity(admin);
+const emailItems=(await db.query("select items from public.order_emails where order_id=$1 and kind='received'",[colorOrder.id])).rows[0].items;
+assert.equal(emailItems.length,2);checks++;
 console.log(`PASS: ${checks} database assertions (normalization, identity isolation, permissions, viewer access, provisioning, pre-order atomicity, pause, payment and collection).`);
 await db.close();
