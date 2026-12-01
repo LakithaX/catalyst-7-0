@@ -758,7 +758,10 @@ export const ClaimConfirmationModal: React.FC = () => {
                     <div className="flex gap-3 pt-1">
                       <button
                         type="button"
-                        onClick={() => setStep(1)}
+                        onClick={() => {
+                          setSubmitError('');
+                          setStep(1);
+                        }}
                         disabled={submitting}
                         className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E5DDD0] bg-white px-4 py-3 font-['Montserrat',sans-serif] text-xs font-semibold uppercase tracking-widest text-[#736B63] transition-colors hover:border-[#252321]/30 hover:text-[#252321] disabled:opacity-50"
                       >
@@ -837,10 +840,9 @@ export const ClaimConfirmationModal: React.FC = () => {
                     <div className="rounded-lg border border-[#E5DDD0] bg-[#F8F3E9] p-2">
                       <QrCode className="h-12 w-12 text-[#252321]" />
                     </div>
-                    <div className="space-y-1 text-xs text-[#736B63]">
-                      <p className="font-semibold text-[#252321]">SLIIT Main Auditorium</p>
-                      <p>Keep this reference handy. We’ll share pickup arrangements separately after confirmation.</p>
-                    </div>
+                    <p className="text-xs leading-relaxed text-[#736B63]">
+                      Keep this reference handy. We’ll share pickup arrangements separately after confirmation.
+                    </p>
                   </div>
                 </div>
 

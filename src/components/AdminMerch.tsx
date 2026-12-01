@@ -79,11 +79,8 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
 
   function formatMerchError(err: unknown): string {
     const raw = errorMessage(err);
-    if (/schema cache|Could not find the function public\.admin_/i.test(raw)) {
-      const migrationFile = /admin_delete_product/i.test(raw)
-        ? 'supabase/migrations/202612010001_admin_delete_product.sql'
-        : 'supabase/migrations/202611280001_sync_merch_admin_rpcs.sql';
-      return `Database update required: run ${migrationFile} in your Supabase SQL Editor, then refresh. (${raw})`;
+    if (/schema cache|Could not find the function public\.admin_|row-level security|bucket not found/i.test(raw)) {
+      return `Database update required: run supabase/migrations/202612010003_sync_live_shop_and_checkout.sql in your Supabase SQL Editor, then refresh. (${raw})`;
     }
     return raw;
   }
@@ -418,7 +415,7 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
                 )}
               </div>
             )}
-            {!creating && selected && confirmDeleteId === selected.id && error && (
+            {error && (
               <p role="alert" style={{ marginTop: 10, color: '#9e2722', fontSize: 12, lineHeight: 1.5 }}>
                 {error}
               </p>

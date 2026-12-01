@@ -74,7 +74,7 @@ export async function quoteOrder(cart: CartItem[]): Promise<OrderQuote> {
       throw new Error(`${item.name}: enter a quantity between 1 and 100.`);
     }
     if (!productVariants.length) {
-      throw new Error(`${item.name} is not active in the live store catalog yet. Apply the latest Supabase catalog migration or enable it in Admin.`);
+      throw new Error(`${item.name} is not active in the live store catalog yet. Run supabase/migrations/202612010003_sync_live_shop_and_checkout.sql in Supabase SQL Editor or enable it in Admin.`);
     }
     if (!variant) {
       throw new Error(`${item.name} (${wantedSize || 'selected option'}): this size is unavailable. Remove and re-add it from the shop.`);
@@ -124,7 +124,14 @@ export async function placePreorder(key: string, quote: OrderQuote, file: File, 
   if (existing.error) throw existing.error;
   if (!existing.data.some(f => f.name === fileKey)) {
     const upload = await db.storage.from('payment-receipts').upload(storageKey, file, {contentType:file.type, upsert:false});
-    if (upload.error) throw upload.error;
+    if (upload.error) {
+      if (/row-level security|bucket not found/i.test(upload.error.message || '')) {
+        throw new Error(
+          `Database checkout update required: run supabase/migrations/202612010003_sync_live_shop_and_checkout.sql in your Supabase SQL Editor, then try placing your order again. (${upload.error.message})`
+        );
+      }
+      throw upload.error;
+    }
   }
   const {data,error} = await db.rpc('place_preorder', {
     p_key:key,
@@ -138,7 +145,14 @@ export async function placePreorder(key: string, quote: OrderQuote, file: File, 
       delegate_reference: customer.delegateReference?.trim() || null,
     },
   });
-  if (error) throw error;
+  if (error) {
+    if (/schema cache|Could not find the function|column "color"|p_customer/i.test(error.message || '')) {
+      throw new Error(
+        `Database checkout update required: run supabase/migrations/202612010003_sync_live_shop_and_checkout.sql in your Supabase SQL Editor, then refresh. (${error.message})`
+      );
+    }
+    throw error;
+  }
   const order = data as {id:string;reference:string};
   const emailPromise = requestOrderEmailResult(order.id, 'received');
   return { ...order, emailPromise };
