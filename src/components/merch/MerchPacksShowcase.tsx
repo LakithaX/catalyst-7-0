@@ -22,9 +22,17 @@ import { SizeChartPanel } from './SizeChartPanel';
 
 const ITEM_KANJI: Record<ItemKey, string> = { tee: '衣', wristband: '輪', stickers: '印', hat: '帽' };
 
-// The loud, bright look used for every "Early bird" label on this page
 const EARLY_BIRD_RED = '#E5131B';
-const EARLY_BIRD_BG = 'linear-gradient(135deg, #E5131B 0%, #FF4D1C 55%, #FF8A00 100%)';
+
+// "Early bird" lettering: bright red Jansina with a white inner outline and a dark outer outline
+// (a sticker look that matches the hard-edged cards). Offsets are in em, so it scales with the font size.
+const EB_FONT = "'Jansina', 'Bison', sans-serif";
+const EB_RED = '#E5131B';
+const ebRing = (r: number, color: string) =>
+  [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
+    .map(([x, y]) => `${(x * r).toFixed(3)}em ${(y * r).toFixed(3)}em 0 ${color}`)
+    .join(',');
+const EB_TEXT_SHADOW = `${ebRing(0.03, '#fff')},${ebRing(0.07, '#252321')},0.09em 0.11em 0 #252321`;
 
 function PackBundleCard({
   pack,
@@ -84,13 +92,8 @@ function PackBundleCard({
       {/* Big early-bird tag: hangs half outside the card frame */}
       {earlyBirdLive && (
         <span
-          className="pointer-events-none absolute -top-4 right-4 z-20 whitespace-nowrap rounded-full px-4 py-1 font-['Montserrat',sans-serif] text-[14px] font-black uppercase tracking-[0.12em] text-white sm:right-5 sm:px-5 sm:text-[17px]"
-          style={{
-            background: EARLY_BIRD_BG,
-            border: '3px solid #fff',
-            boxShadow: '0 8px 20px rgba(229,19,27,0.45), 0 0 0 2px #252321',
-            textShadow: '0 1px 0 rgba(120,0,0,0.3)',
-          }}
+          className="pointer-events-none absolute -top-6 right-3 z-20 whitespace-nowrap uppercase leading-none sm:right-5"
+          style={{ fontFamily: EB_FONT, color: EB_RED, fontSize: 'clamp(1.7rem, 6.4vw, 2.4rem)', letterSpacing: '0.05em', textShadow: EB_TEXT_SHADOW, transform: 'rotate(-3deg)' }}
         >
           Early Bird
         </span>
@@ -248,8 +251,8 @@ function PackBundleCard({
         <div className="min-w-0">
           {earlyBirdLive && (
             <span
-              className="mb-1.5 inline-block rounded-full px-3.5 py-1 font-['Montserrat',sans-serif] text-[13px] font-black uppercase tracking-[0.1em] text-white sm:text-[15px] sm:tracking-[0.12em]"
-              style={{ background: EARLY_BIRD_BG, boxShadow: '0 4px 12px rgba(229,19,27,0.4)', textShadow: '0 1px 0 rgba(120,0,0,0.3)' }}
+              className="mb-1 block uppercase leading-none"
+              style={{ fontFamily: EB_FONT, color: EB_RED, fontSize: 'clamp(1.35rem, 4.6vw, 1.75rem)', letterSpacing: '0.05em', textShadow: EB_TEXT_SHADOW }}
             >
               Early Bird Price
             </span>
