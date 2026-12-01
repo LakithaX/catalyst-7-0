@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { MERCH_PRODUCTS, type MerchProduct } from '../data/merchProducts';
+import { MERCH_PRODUCTS, sortProductsByOrder, type MerchProduct } from '../data/merchProducts';
 import { DEFAULT_EARLY_BIRD_END, EARLY_BIRD_ACTIVE } from '../data/merchPacks';
 import { parseFitSizeVariant, TEE_SIZES } from '../data/sizeCharts';
 import { supabase, errorMessage } from '../lib/supabase';
@@ -165,6 +165,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
           variantPrices,
           variantStandardPrices: Object.keys(variantStandardPrices).length ? variantStandardPrices : original?.variantStandardPrices,
           hasSizeChart,
+          sortOrder: typeof (p as Record<string, any>).sort_order === 'number' ? (p as Record<string, any>).sort_order : undefined,
           priceLkr: price,
           priceDisplay: `LKR ${price.toLocaleString('en-LK')}`,
           isAvailable: variants.some((v) => v.price_minor > 0),
@@ -174,7 +175,8 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         } as MerchProduct;
       });
 
-      setProducts((current) => (JSON.stringify(current) === JSON.stringify(mapped) ? current : mapped));
+      const ordered = sortProductsByOrder(mapped);
+      setProducts((current) => (JSON.stringify(current) === JSON.stringify(ordered) ? current : ordered));
       setError('');
     } catch (e) {
       setError(errorMessage(e));

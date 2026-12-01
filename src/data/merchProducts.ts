@@ -21,6 +21,7 @@ export interface MerchProduct {
   /** Optional non-early-bird LKR prices per variant (when an early-bird bundle discount is active) */
   variantStandardPrices?: Record<string, number>;
   hasSizeChart?: boolean;
+  sortOrder?: number;
   // Authentic metadata with editable flags for missing commercial info
   tag?: string;
   claimStatus: string;
@@ -367,6 +368,17 @@ export const CATEGORIES: ProductCategory[] = [
   'COLLECTIBLES',
   'SPECIAL SERIES',
 ];
+
+export function sortProductsByOrder<
+  T extends { id: string; name: string; sortOrder?: number | null; sort_order?: number | null }
+>(list: T[]): T[] {
+  return [...list].sort((a, b) => {
+    const oa = a.sortOrder ?? a.sort_order ?? 999999;
+    const ob = b.sortOrder ?? b.sort_order ?? 999999;
+    if (oa !== ob) return oa - ob;
+    return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+  });
+}
 
 export function resolveVariantPrice(product: MerchProduct, size?: string): number {
   if (size && product.variantPrices && size in product.variantPrices) {

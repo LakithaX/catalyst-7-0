@@ -335,13 +335,6 @@ export const ProductDetailPage: React.FC = () => {
                 </AnimatePresence>
               </div>
 
-              {/* swimming koi */}
-              <Ill
-                data-float="14"
-                src="/assets/illustrations/kacsoeszti-koi-1184783_1920.png"
-                className="absolute bottom-8 left-4 z-[5] w-20 opacity-90 sm:w-28"
-              />
-
               {/* Gallery Navigation */}
               {hasMultipleImages && (
                 <>

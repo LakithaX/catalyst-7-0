@@ -92,7 +92,7 @@ export const CheckoutItemConfigurator: React.FC<CheckoutItemConfiguratorProps> =
           </div>
 
           <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-[10px] font-semibold uppercase tracking-wider text-[#736B63]">
+            <span className="min-w-0 text-[10px] font-semibold uppercase leading-snug tracking-wider text-[#736B63]">
               {item.variant}
               {item.size ? ` · ${item.size}` : ''}
               {item.customColor ? ` · ${item.customColor}` : ''}

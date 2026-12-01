@@ -11,6 +11,7 @@ export interface ColorChoice<Id extends string> {
   id: Id;
   name: string;
   shortName: string;
+  subtitle?: string;
   swatch: string;
   image: string;
 }
@@ -18,15 +19,17 @@ export interface ColorChoice<Id extends string> {
 export const TEE_COLORS: ColorChoice<TeeColorId>[] = [
   {
     id: 'black',
-    name: 'Obsidian Black',
-    shortName: 'Black',
+    name: 'Crimson Dusk (Black)',
+    shortName: 'Crimson Dusk',
+    subtitle: 'Black · 深紅の黄昏',
     swatch: '#1B1918',
     image: '/assets/catalyst-merch/del-black-back.webp',
   },
   {
     id: 'white',
-    name: 'Pure Ivory',
-    shortName: 'White',
+    name: 'Crimson Dawn (White)',
+    shortName: 'Crimson Dawn',
+    subtitle: 'White · 深紅の夜明け',
     swatch: '#FAF6EE',
     image: '/assets/catalyst-merch/del-white-back.webp',
   },
@@ -35,19 +38,31 @@ export const TEE_COLORS: ColorChoice<TeeColorId>[] = [
 export const WRISTBAND_COLORS: ColorChoice<WristbandColorId>[] = [
   {
     id: 'purple',
-    name: 'Midnight Purple',
-    shortName: 'Purple',
+    name: 'Midnight Sakura (Purple)',
+    shortName: 'Midnight Sakura',
+    subtitle: 'Purple · 真夜中の桜',
     swatch: '#492B3D',
     image: '/assets/catalyst-merch/wristband-purple.webp',
   },
   {
     id: 'beige',
-    name: 'Sandstone Beige',
-    shortName: 'Beige',
+    name: 'Starlit Sakura (Beige)',
+    shortName: 'Starlit Sakura',
+    subtitle: 'Beige · 星明かりの桜',
     swatch: '#D6C9B4',
     image: '/assets/catalyst-merch/wristband-beige.webp',
   },
 ];
+
+const LEGACY_TEE_NAMES: Record<TeeColorId, string[]> = {
+  black: ['black', 'obsidian black', 'black tee', 'crimson dusk', 'crimson dusk (black)'],
+  white: ['white', 'pure ivory', 'white tee', 'crimson dawn', 'crimson dawn (white)'],
+};
+
+const LEGACY_WRISTBAND_NAMES: Record<WristbandColorId, string[]> = {
+  purple: ['purple', 'midnight purple', 'purple wristband', 'midnight sakura', 'midnight sakura (purple)'],
+  beige: ['beige', 'sandstone beige', 'beige wristband', 'starlit sakura', 'starlit sakura (beige)'],
+};
 
 /** Formats selected pack colors into a compact customer & admin readable summary. */
 export function formatPackColorSelection(
@@ -81,9 +96,13 @@ export function parsePackColorSelection(
   let wristbandColor: WristbandColorId | undefined;
 
   for (const part of parts) {
+    const normalized = part.toLowerCase();
     if (items.includes('tee') && !teeColor) {
       const teeMatch = TEE_COLORS.find(
-        (c) => new RegExp(`^${c.shortName}\\s+Tee$`, 'i').test(part) || new RegExp(`^${c.name}$`, 'i').test(part)
+        (c) =>
+          normalized === `${c.shortName.toLowerCase()} tee` ||
+          normalized === c.name.toLowerCase() ||
+          LEGACY_TEE_NAMES[c.id].includes(normalized)
       );
       if (teeMatch) {
         teeColor = teeMatch.id;
@@ -92,7 +111,10 @@ export function parsePackColorSelection(
     }
     if (items.includes('wristband') && !wristbandColor) {
       const bandMatch = WRISTBAND_COLORS.find(
-        (c) => new RegExp(`^${c.shortName}\\s+Wristband$`, 'i').test(part) || new RegExp(`^${c.name}$`, 'i').test(part)
+        (c) =>
+          normalized === `${c.shortName.toLowerCase()} wristband` ||
+          normalized === c.name.toLowerCase() ||
+          LEGACY_WRISTBAND_NAMES[c.id].includes(normalized)
       );
       if (bandMatch) {
         wristbandColor = bandMatch.id;

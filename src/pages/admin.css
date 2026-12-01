@@ -297,3 +297,140 @@ body:has(.admin-root){overscroll-behavior-y:none}
     aspect-ratio: 1;
   }
 }
+
+.admin-root .admin-order-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(37, 35, 33, 0.86);
+  color: #fffaf1;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.admin-root .admin-order-banner {
+  position: sticky;
+  top: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: #fff6e9;
+  border: 1px solid #d98276;
+  box-shadow: 0 8px 24px rgba(37, 35, 33, 0.12);
+}
+
+.admin-root .admin-order-banner-copy strong {
+  display: block;
+  font-size: 13px;
+  color: #3d3327;
+}
+
+.admin-root .admin-order-banner-copy span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #796751;
+}
+
+.admin-root .admin-order-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-root .admin-merch-secondary {
+  border: 1px solid #dfd0ba;
+  background: #fffdf8;
+  border-radius: 100px;
+  padding: 10px 16px;
+  font-size: 11px;
+  color: #796751;
+  min-height: 40px;
+}
+
+.admin-root .admin-merch .admin-product-order-bar {
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5ebdc;
+  border: 1px solid #e6dac6;
+}
+
+.admin-root .admin-merch .admin-product-order-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #796751;
+}
+
+.admin-root .admin-merch .admin-product-order-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+.admin-root .admin-merch .admin-product-order-select {
+  width: auto;
+  margin-top: 0;
+  padding: 7px 10px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-root .admin-merch .admin-product-order-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 6px;
+  background: #fffdf8;
+}
+
+.admin-root .admin-merch .admin-product-order-step:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .admin-root .admin-order-banner {
+    padding: 14px;
+  }
+  .admin-root .admin-order-banner-actions {
+    width: 100%;
+  }
+  .admin-root .admin-order-banner-actions button {
+    flex: 1 1 120px;
+    min-height: 42px;
+  }
+  .admin-root .admin-merch .admin-product-order-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .admin-root .admin-merch .admin-product-order-select {
+    flex: 1 1 auto;
+    min-height: 42px;
+  }
+  .admin-root .admin-merch .admin-product-order-step {
+    min-width: 42px;
+    min-height: 42px;
+  }
+}

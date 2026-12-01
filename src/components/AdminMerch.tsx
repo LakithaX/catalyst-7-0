@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Package, ArrowLeft, Save, Trash2 } from 'lucide-react';
+import { Plus, Package, ArrowLeft, Save, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { supabase, requireSupabase, errorMessage } from '../lib/supabase';
 import AdminBankSettings from './AdminBankSettings';
 import { useCatalog } from '../context/CatalogContext';
 import { DEFAULT_EARLY_BIRD_END } from '../data/merchPacks';
+import { sortProductsByOrder } from '../data/merchProducts';
 
 type Variant = { id: string; size: string; sku: string; price_minor: number };
-type Product = { id: string; name: string; variant_label: string; category: string; description: string; image_url: string; is_active: boolean; product_variants: Variant[] };
+type Product = { id: string; name: string; variant_label: string; category: string; description: string; image_url: string; is_active: boolean; sort_order?: number | null; product_variants: Variant[] };
 const empty = { id: '', name: '', variant_label: '', category: 'APPAREL', description: '', image_url: '', is_active: false };
 const categories = ['MERCH PACKS', 'APPAREL', 'ACCESSORIES', 'COLLECTIBLES', 'SPECIAL SERIES'];
 
@@ -38,6 +39,7 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
   const [imagePreview, setImagePreview] = useState('');
   const [variantEdits, setVariantEdits] = useState<Record<string, { price: string }>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [orderDirty, setOrderDirty] = useState(false);
 
   useEffect(() => {
     if (!imageFile) { setImagePreview(''); return; }
@@ -66,7 +68,8 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
       if (p.error) throw p.error;
       if (s.error) throw s.error;
       const settings = s.data as Record<string, any>;
-      setProducts(p.data);
+      setProducts(sortProductsByOrder((p.data || []) as Product[]));
+      setOrderDirty(false);
       setComingSoon(Boolean(settings.coming_soon));
       setMerchPacksActive(settings.merch_packs_active ?? true);
       setEarlyBirdActive(settings.early_bird_active ?? true);
@@ -79,10 +82,37 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
 
   function formatMerchError(err: unknown): string {
     const raw = errorMessage(err);
+    if (/admin_reorder_products|sort_order/i.test(raw)) {
+      return `Database update required: run supabase/migrations/202612010004_product_sort_order.sql in your Supabase SQL Editor, then refresh. (${raw})`;
+    }
     if (/schema cache|Could not find the function public\.admin_|row-level security|bucket not found/i.test(raw)) {
       return `Database update required: run supabase/migrations/202612010003_sync_live_shop_and_checkout.sql in your Supabase SQL Editor, then refresh. (${raw})`;
     }
     return raw;
+  }
+
+  function moveProduct(id: string, toIndex: number) {
+    if (toIndex < 0 || toIndex >= products.length) return;
+    const fromIndex = products.findIndex(item => item.id === id);
+    if (fromIndex < 0 || fromIndex === toIndex) return;
+    const next = [...products];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    setProducts(next);
+    setOrderDirty(true);
+    setError('');
+    setMessage('');
+  }
+
+  async function saveOrder() {
+    await run(async () => {
+      const { error } = await requireSupabase().rpc('admin_reorder_products', {
+        p_ids: products.map(p => p.id),
+      });
+      if (error) throw error;
+      setOrderDirty(false);
+      setMessage('Merchandise display order updated.');
+    });
   }
 
   async function run(action: () => Promise<void>) {
@@ -284,11 +314,33 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
             {!readOnly && <button className="admin-merch-primary" disabled={!ready || busy} onClick={() => edit()}><Plus size={16} />New product</button>}
           </div>
           <label className="admin-search"><input aria-label="Search merchandise" placeholder="Search merchandise…" value={search} onChange={e => setSearch(e.target.value)} /></label>
+          {orderDirty && !readOnly && (
+            <div className="admin-order-banner" role="region" aria-label="Unsaved display order">
+              <div className="admin-order-banner-copy">
+                <strong>Unsaved merchandise order</strong>
+                <span>Changes only go live on /merch after you click Save order.</span>
+              </div>
+              <div className="admin-order-banner-actions">
+                <button type="button" className="admin-merch-secondary" disabled={busy} onClick={() => void load()}>
+                  Reset
+                </button>
+                <button type="button" className="admin-merch-primary" disabled={busy} onClick={() => void saveOrder()}>
+                  <Save size={15} />
+                  Save order
+                </button>
+              </div>
+            </div>
+          )}
           <div className="admin-product-grid">
-            {products.filter(p => `${p.name} ${p.variant_label}`.toLowerCase().includes(search.toLowerCase())).map(p => (
+            {products
+              .filter(p => `${p.name} ${p.variant_label}`.toLowerCase().includes(search.toLowerCase()))
+              .map(p => {
+                const fullIndex = products.findIndex(item => item.id === p.id);
+                return (
               <article className="admin-product-card" key={p.id}>
                 <div className="admin-product-image">
                   <img src={p.image_url} alt={p.name} />
+                  <span className="admin-order-badge" aria-label={`Display position ${fullIndex + 1}`}>#{fullIndex + 1}</span>
                   <span className={`admin-status ${p.is_active ? 'approved' : 'pending'}`}>{p.is_active ? 'Published' : 'Hidden'}</span>
                 </div>
                 <div className="admin-product-content">
@@ -296,6 +348,44 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
                   <h3>{p.name}</h3>
                   <p>{p.variant_label}</p>
                   <small>{p.product_variants.length} variants · Pre-order</small>
+                  {!readOnly && products.length > 1 && (
+                    <div className="admin-product-order-bar">
+                      <span className="admin-product-order-label">Display order</span>
+                      <div className="admin-product-order-controls">
+                        <select
+                          aria-label={`Display position for ${p.name}`}
+                          className="admin-product-order-select"
+                          disabled={busy}
+                          value={fullIndex}
+                          onChange={e => moveProduct(p.id, Number(e.target.value))}
+                        >
+                          {products.map((_, idx) => (
+                            <option key={idx} value={idx}>#{idx + 1}</option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="admin-product-order-step"
+                          aria-label={`Move ${p.name} earlier`}
+                          title="Move up"
+                          disabled={busy || fullIndex <= 0}
+                          onClick={() => moveProduct(p.id, fullIndex - 1)}
+                        >
+                          <ArrowUp size={14} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-product-order-step"
+                          aria-label={`Move ${p.name} later`}
+                          title="Move down"
+                          disabled={busy || fullIndex >= products.length - 1}
+                          onClick={() => moveProduct(p.id, fullIndex + 1)}
+                        >
+                          <ArrowDown size={14} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <div>
                     {confirmDeleteId === p.id && !readOnly ? (
                       <>
@@ -337,7 +427,8 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
                   )}
                 </div>
               </article>
-            ))}
+                );
+              })}
           </div>
           {ready && !products.length && (
             <div className="admin-merch-empty">

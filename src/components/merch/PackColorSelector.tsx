@@ -48,7 +48,11 @@ function ColorGroup<Id extends string>({
         )}
       </div>
 
-      <div role="group" aria-label={label} className="grid grid-cols-2 gap-1.5 sm:gap-2">
+      <div
+        role="group"
+        aria-label={label}
+        className={`grid gap-1.5 sm:gap-2 ${compact ? 'grid-cols-1 min-[460px]:grid-cols-2' : 'grid-cols-1 min-[420px]:grid-cols-2'}`}
+      >
         {choices.map((choice) => {
           const active = Boolean(selectedId && choice.id === selectedId);
           return (
@@ -57,9 +61,7 @@ function ColorGroup<Id extends string>({
               type="button"
               aria-pressed={active}
               onClick={() => onSelect(choice.id)}
-              className={`group flex min-h-[46px] min-w-0 cursor-pointer items-center gap-1.5 rounded-xl border-2 text-left transition-all sm:gap-2.5 ${
-                compact ? 'px-2 py-1.5 sm:px-2.5' : 'px-2.5 py-2 sm:px-3'
-              } ${
+              className={`group flex min-h-[46px] min-w-0 cursor-pointer items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 text-left transition-all sm:py-2 ${
                 active
                   ? 'border-[#C9362B] bg-white shadow-[0_4px_12px_rgba(201,54,43,0.14)] ring-1 ring-[#C9362B]/15'
                   : 'border-[#252321]/15 bg-white/85 hover:border-[#C9362B]/60 hover:bg-white'
@@ -76,26 +78,28 @@ function ColorGroup<Id extends string>({
               </span>
 
               <span className="min-w-0 flex-1">
-                <span className="flex min-w-0 items-center gap-1 sm:gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className={`h-2.5 w-2.5 shrink-0 rounded-full border border-[#252321]/30 ${compact ? 'hidden sm:inline-block' : ''}`}
-                    style={{ backgroundColor: choice.swatch }}
-                  />
-                  <span className={`truncate font-['Montserrat',sans-serif] font-bold uppercase text-[#252321] ${compact ? 'text-[10px] tracking-normal sm:text-[11px] sm:tracking-wider' : 'text-[10.5px] tracking-wide sm:text-[11px] sm:tracking-wider'}`}>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  {!compact && (
+                    <span
+                      aria-hidden="true"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#252321]/30"
+                      style={{ backgroundColor: choice.swatch }}
+                    />
+                  )}
+                  <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase leading-tight tracking-[0.04em] text-[#252321] sm:text-[10.5px]">
                     {choice.shortName}
                   </span>
                 </span>
                 {!compact && (
-                  <span className="block truncate font-['Montserrat',sans-serif] text-[9.5px] font-medium text-[#736B63] sm:text-[10px]">
-                    {choice.name}
+                  <span className="mt-0.5 block font-['Montserrat',sans-serif] text-[9.5px] font-medium leading-snug text-[#736B63] sm:text-[10px]">
+                    {choice.subtitle || choice.name}
                   </span>
                 )}
               </span>
 
               <span
                 aria-hidden="true"
-                className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border transition-colors sm:h-5 sm:w-5 ${
+                className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border transition-colors ${
                   active
                     ? 'border-[#C9362B] bg-[#C9362B] text-white'
                     : 'border-[#252321]/20 bg-transparent text-transparent group-hover:border-[#C9362B]/40'

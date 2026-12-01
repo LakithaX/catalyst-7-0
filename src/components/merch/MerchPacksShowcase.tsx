@@ -9,8 +9,6 @@ import {
   itemLabel,
   lkr,
   packPrice,
-  packSaving,
-  separateTotal,
   type ItemKey,
   type MerchPack,
 } from '../../data/merchPacks';
@@ -45,8 +43,6 @@ function PackBundleCard({
 
   const price = packPrice(pack, 'regular', earlyBirdLive);
   const standard = pack.price.regular.standard;
-  const sep = separateTotal(pack, 'regular');
-  const save = packSaving(pack, 'regular', earlyBirdLive);
 
   const handleAddPack = () => {
     const targetProduct = liveProduct || PACK_PRODUCTS.find((p) => p.id === pack.productId);
@@ -168,14 +164,6 @@ function PackBundleCard({
               </s>
             )}
           </div>
-          <p className="mt-0.5 text-[11px] text-[#59524C]">
-            Separate items: {lkr(sep)} · <strong className="text-[#B51E23]">Save {lkr(save)}</strong>
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-[#736B63]">
-            {pack.hasFit
-              ? 'Choose fit, size & colours at checkout (Oversized +LKR 100)'
-              : 'Choose wristband colour at checkout'}
-          </p>
         </div>
 
         <button
@@ -213,6 +201,12 @@ export const MerchPacksShowcase: React.FC = () => {
   if (!merchPacksActive) return null;
 
   const liveById = new Map(products.map((p) => [p.id, p]));
+  const productRank = new Map(products.map((p, idx) => [p.id, idx]));
+  const orderedPacks = [...PACKS].sort((a, b) => {
+    const ra = productRank.get(a.productId) ?? 999 + PACKS.indexOf(a);
+    const rb = productRank.get(b.productId) ?? 999 + PACKS.indexOf(b);
+    return ra - rb;
+  });
 
   return (
     <section
@@ -274,7 +268,7 @@ export const MerchPacksShowcase: React.FC = () => {
 
         {/* All 4 Pack Cards Grid (extra top gap so the hanging EARLY BIRD tags never touch what is above) */}
         <div className="grid grid-cols-1 gap-x-6 gap-y-9 pt-3 lg:grid-cols-2 lg:gap-x-8 lg:gap-y-10">
-          {PACKS.map((pack) => (
+          {orderedPacks.map((pack) => (
             <PackBundleCard
               key={pack.id}
               pack={pack}
