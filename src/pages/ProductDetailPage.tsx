@@ -648,17 +648,18 @@ export const ProductDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* ── DESCRIPTION & SIZE CHART ── */}
-        {(product.description || product.materialDetails?.length || product.careInstructions?.length || hasProductSizeChart) && (
+        {/* ── DETAILS & SIZE CHART ── */}
+        {Boolean(product.materialDetails?.length || product.careInstructions?.length || hasProductSizeChart) && (
           <section
             id="product-description"
             aria-labelledby="product-description-heading"
             className="mt-12 rounded-3xl border border-[#252321]/15 bg-white/95 p-5 shadow-[0_14px_40px_rgba(37,35,33,0.06)] sm:mt-16 sm:p-8"
           >
             <div className={`grid grid-cols-1 gap-8 ${hasProductSizeChart ? 'items-start lg:grid-cols-12' : ''}`}>
+              {Boolean(product.materialDetails?.length || product.careInstructions?.length) && (
               <div className={hasProductSizeChart ? 'lg:col-span-5' : ''}>
                 <div className="mb-3">
-                  <SectionTag kanji="説">DESCRIPTION &amp; DETAILS</SectionTag>
+                  <SectionTag kanji="説">PRODUCT DETAILS</SectionTag>
                 </div>
                 <h3
                   id="product-description-heading"
@@ -666,12 +667,6 @@ export const ProductDetailPage: React.FC = () => {
                 >
                   {product.name} · {product.variant}
                 </h3>
-
-                {product.description && (
-                  <p className="mt-3 font-sans text-sm leading-relaxed text-[#4A4540] sm:text-base">
-                    {product.description}
-                  </p>
-                )}
 
                 {product.materialDetails && product.materialDetails.length > 0 && (
                   <div className="mt-6 border-t border-[#E5DDD0] pt-5">
@@ -705,9 +700,13 @@ export const ProductDetailPage: React.FC = () => {
                   </div>
                 )}
               </div>
+              )}
 
               {hasProductSizeChart && (
-                <div id="product-size-chart" className="scroll-mt-24 lg:col-span-7">
+                <div
+                  id="product-size-chart"
+                  className={`scroll-mt-24 ${Boolean(product.materialDetails?.length || product.careInstructions?.length) ? 'lg:col-span-7' : 'lg:col-span-12'}`}
+                >
                   <SizeChartPanel
                     fit={selectedFit}
                     onFitChange={chooseFit}
