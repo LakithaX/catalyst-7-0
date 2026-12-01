@@ -21,6 +21,7 @@ export interface CartItem {
 interface MerchContextType {
   cartItems: CartItem[];
   addToCart: (product: MerchProduct, size?: string, quantity?: number, customColor?: string) => void;
+  updateCartItemOptions: (cartId: string, next: { size?: string; customColor?: string }) => void;
   removeFromCart: (cartId: string) => void;
   updateQuantity: (cartId: string, quantity: number) => void;
   clearCart: () => void;
@@ -101,12 +102,19 @@ export const MerchProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }, 2800);
   }, []);
 
+  const buildCartId = useCallback((productId: string, size?: string, customColor?: string) => {
+    const normalizedColor = customColor?.trim() || '';
+    const colorSlug = normalizedColor ? `-${normalizedColor.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : '';
+    const baseCartId = size ? `${productId}-${size}` : `${productId}-default`;
+    return {
+      cartId: `${baseCartId}${colorSlug}`,
+      customColor: normalizedColor || undefined,
+    };
+  }, []);
+
   const addToCart = useCallback(
     (product: MerchProduct, size?: string, quantity: number = 1, customColor?: string) => {
-      const normalizedColor = customColor?.trim() || '';
-      const colorSlug = normalizedColor ? `-${normalizedColor.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : '';
-      const baseCartId = size ? `${product.id}-${size}` : `${product.id}-default`;
-      const cartId = `${baseCartId}${colorSlug}`;
+      const { cartId, customColor: normalizedColor } = buildCartId(product.id, size, customColor);
       const unitPrice = resolveVariantPrice(product, size);
       const unitPriceDisplay = `LKR ${unitPrice.toLocaleString('en-LK')}`;
 
@@ -132,7 +140,7 @@ export const MerchProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               category: product.category,
               image: product.images[0],
               size,
-              customColor: normalizedColor || undefined,
+              customColor: normalizedColor,
               quantity,
               claimStatus: product.claimStatus,
               priceLkr: unitPrice,
@@ -142,10 +150,59 @@ export const MerchProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       });
 
-      const details = normalizedColor ? `${product.variant} · ${normalizedColor}` : product.variant;
-      showToast(`Added ${product.name} (${details}) to your claim list`);
+      const needsSizeHint = Boolean(product.options?.sizes && product.options.sizes.length > 1 && !size);
+      if (needsSizeHint || (!normalizedColor && product.category === 'MERCH PACKS')) {
+        showToast(`Added ${product.name} — select ${needsSizeHint ? 'size & colour' : 'colour'} at checkout`);
+      } else {
+        const details = normalizedColor ? `${product.variant} · ${normalizedColor}` : product.variant;
+        showToast(`Added ${product.name} (${details}) to your claim list`);
+      }
     },
-    [showToast, products]
+    [buildCartId, showToast]
+  );
+
+  const updateCartItemOptions = useCallback(
+    (cartId: string, next: { size?: string; customColor?: string }) => {
+      setCartItems((prev) => {
+        const targetIndex = prev.findIndex((item) => item.cartId === cartId);
+        if (targetIndex === -1) return prev;
+        const target = prev[targetIndex];
+        const nextSize = 'size' in next ? next.size : target.size;
+        const nextColorRaw = 'customColor' in next ? next.customColor : target.customColor;
+        const { cartId: nextCartId, customColor: normalizedColor } = buildCartId(
+          target.productId,
+          nextSize,
+          nextColorRaw
+        );
+        const product = products.find((p) => p.id === target.productId);
+        const nextPrice = product ? resolveVariantPrice(product, nextSize) : target.priceLkr;
+        const nextPriceDisplay =
+          nextPrice != null ? `LKR ${nextPrice.toLocaleString('en-LK')}` : target.priceDisplay;
+
+        const updatedItem: CartItem = {
+          ...target,
+          cartId: nextCartId,
+          size: nextSize,
+          customColor: normalizedColor,
+          priceLkr: nextPrice,
+          priceDisplay: nextPriceDisplay,
+        };
+
+        const duplicateIndex = prev.findIndex(
+          (item, idx) => idx !== targetIndex && item.cartId === nextCartId
+        );
+        if (duplicateIndex > -1) {
+          return prev
+            .map((item, idx) =>
+              idx === duplicateIndex ? { ...item, quantity: item.quantity + target.quantity } : item
+            )
+            .filter((_, idx) => idx !== targetIndex);
+        }
+
+        return prev.map((item, idx) => (idx === targetIndex ? updatedItem : item));
+      });
+    },
+    [buildCartId, products]
   );
 
   const removeFromCart = useCallback(
@@ -202,6 +259,7 @@ export const MerchProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       value={{
         cartItems,
         addToCart,
+        updateCartItemOptions,
         removeFromCart,
         updateQuantity,
         clearCart,

@@ -12,7 +12,7 @@ import {
 interface ColorGroupProps<Id extends string> {
   label: string;
   choices: ColorChoice<Id>[];
-  selectedId: Id;
+  selectedId?: Id;
   onSelect: (id: Id) => void;
   compact?: boolean;
 }
@@ -24,7 +24,7 @@ function ColorGroup<Id extends string>({
   onSelect,
   compact = false,
 }: ColorGroupProps<Id>) {
-  const activeChoice = choices.find((c) => c.id === selectedId) || choices[0];
+  const activeChoice = selectedId ? choices.find((c) => c.id === selectedId) : undefined;
 
   return (
     <div>
@@ -32,19 +32,25 @@ function ColorGroup<Id extends string>({
         <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#59524C]">
           {label}
         </span>
-        <span className="inline-flex items-center gap-1.5 font-['Montserrat',sans-serif] text-[10.5px] font-bold text-[#252321]">
-          <span
-            aria-hidden="true"
-            className="h-2.5 w-2.5 rounded-full border border-[#252321]/30"
-            style={{ backgroundColor: activeChoice.swatch }}
-          />
-          {activeChoice.name}
-        </span>
+        {activeChoice ? (
+          <span className="inline-flex items-center gap-1.5 font-['Montserrat',sans-serif] text-[10.5px] font-bold text-[#252321]">
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-2.5 rounded-full border border-[#252321]/30"
+              style={{ backgroundColor: activeChoice.swatch }}
+            />
+            {activeChoice.name}
+          </span>
+        ) : (
+          <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-wider text-[#B51E23]">
+            Select one
+          </span>
+        )}
       </div>
 
       <div role="group" aria-label={label} className="grid grid-cols-2 gap-1.5 sm:gap-2">
         {choices.map((choice) => {
-          const active = choice.id === selectedId;
+          const active = Boolean(selectedId && choice.id === selectedId);
           return (
             <button
               key={choice.id}
@@ -59,7 +65,7 @@ function ColorGroup<Id extends string>({
                   : 'border-[#252321]/15 bg-white/85 hover:border-[#C9362B]/60 hover:bg-white'
               }`}
             >
-              <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg border border-[#E5DDD0] bg-[#FAF6EE] p-0.5 sm:h-8 sm:w-8">
+              <span className={`grid shrink-0 place-items-center overflow-hidden rounded-lg border border-[#E5DDD0] bg-[#FAF6EE] p-0.5 ${compact ? 'h-6 w-6 sm:h-7 sm:w-7' : 'h-7 w-7 sm:h-8 sm:w-8'}`}>
                 <img
                   src={choice.image}
                   alt=""
@@ -73,10 +79,10 @@ function ColorGroup<Id extends string>({
                 <span className="flex min-w-0 items-center gap-1 sm:gap-1.5">
                   <span
                     aria-hidden="true"
-                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#252321]/30"
+                    className={`h-2.5 w-2.5 shrink-0 rounded-full border border-[#252321]/30 ${compact ? 'hidden sm:inline-block' : ''}`}
                     style={{ backgroundColor: choice.swatch }}
                   />
-                  <span className="truncate font-['Montserrat',sans-serif] text-[10.5px] font-bold uppercase tracking-wide text-[#252321] sm:text-[11px] sm:tracking-wider">
+                  <span className={`truncate font-['Montserrat',sans-serif] font-bold uppercase text-[#252321] ${compact ? 'text-[10px] tracking-normal sm:text-[11px] sm:tracking-wider' : 'text-[10.5px] tracking-wide sm:text-[11px] sm:tracking-wider'}`}>
                     {choice.shortName}
                   </span>
                 </span>
@@ -107,8 +113,8 @@ function ColorGroup<Id extends string>({
 
 interface PackColorSelectorProps {
   items: ItemKey[];
-  teeColor: TeeColorId;
-  wristbandColor: WristbandColorId;
+  teeColor?: TeeColorId;
+  wristbandColor?: WristbandColorId;
   onTeeColorChange: (color: TeeColorId) => void;
   onWristbandColorChange: (color: WristbandColorId) => void;
   compact?: boolean;

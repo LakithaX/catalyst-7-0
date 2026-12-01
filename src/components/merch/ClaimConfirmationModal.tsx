@@ -19,6 +19,8 @@ import { requireSupabase, errorMessage } from '../../lib/supabase';
 import { quoteOrder, placePreorder, type OrderQuote } from '../../lib/booking';
 import { requestOrderEmailResult, type OrderEmailOutcome } from '../../lib/order-email';
 import { useMerch } from '../../context/MerchContext';
+import { inspectCartItemOptions } from '../../utils/cartOptions';
+import { CheckoutItemConfigurator } from './CheckoutItemConfigurator';
 
 const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
 const MAX_PICK_BYTES = 12 * 1024 * 1024; // biggest file we will even try to read
@@ -90,20 +92,22 @@ const Field = ({
 );
 
 export const ClaimConfirmationModal: React.FC = () => {
-  const { isClaimModalOpen, closeClaimModal, cartItems, clearCart } = useMerch();
+  const { isClaimModalOpen, closeClaimModal, cartItems, updateCartItemOptions, clearCart } = useMerch();
 
   const [step, setStep] = useState<Step>(1);
   const orderKey = useRef(crypto.randomUUID());
   const inFlight = useRef(false);
-  const {comingSoon} = useCatalog();
-  const [quote,setQuote] = useState<OrderQuote|null>(null);
-  const [BANK,setBank] = useState({bank:'',accountName:'',accountNumber:'',branch:''});
+  const { comingSoon, products } = useCatalog();
+  const [quote, setQuote] = useState<OrderQuote | null>(null);
+  const [quoting, setQuoting] = useState(false);
+  const [BANK, setBank] = useState({ bank: '', accountName: '', accountNumber: '', branch: '' });
   const [reference, setReference] = useState('');
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [errors, setErrors] = useState<Errors>({});
+  const [optionErrorsShown, setOptionErrorsShown] = useState(false);
 
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [receiptError, setReceiptError] = useState('');
@@ -128,34 +132,84 @@ export const ClaimConfirmationModal: React.FC = () => {
   }, []);
 
   const dialogRef = useRef<HTMLDivElement>(null);
+  const orderSectionRef = useRef<HTMLDivElement>(null);
   const cartFallbackTotal = cartItems.reduce((sum, item) => sum + (item.priceLkr ?? 0) * item.quantity, 0);
   const totalLkr = quote ? quote.totalMinor / 100 : cartFallbackTotal;
   const totalQty = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const itemOptionStates = cartItems.map((item) => inspectCartItemOptions(item, products));
+  const allItemsConfigured = cartItems.length > 0 && itemOptionStates.every((state) => !state.needsConfiguration);
+
+  useEffect(() => {
+    if (allItemsConfigured) setOptionErrorsShown(false);
+  }, [allItemsConfigured]);
 
   useEffect(() => {
     if (!isClaimModalOpen || isSuccess) return;
-    let active=true;
-    setQuote(null);setSubmitError('');setStep(1);
-    async function prepare(){
+    let active = true;
+    setSubmitError('');
+    setOptionErrorsShown(false);
+    setStep(1);
+    async function loadBankAndProfile() {
       try {
-        const db=requireSupabase();
-        const bank=await db.from('shop_settings').select('bank_name,account_name,account_number,bank_branch').eq('id',true).single();
-        if(bank.error)throw bank.error;
-        if(active)setBank({bank:bank.data.bank_name,accountName:bank.data.account_name,accountNumber:bank.data.account_number,branch:bank.data.bank_branch});
-        const current=await quoteOrder(cartItems);
-        if(active)setQuote(current);
-        const {data:{session:existingSession}}=await db.auth.getSession();
-        if(!existingSession)return;
-        const registration=await db.from('registrations').select('full_name,personal_email,phone,status').eq('user_id',existingSession.user.id).maybeSingle();
-        if(!registration.error && registration.data && ['pending','approved'].includes(registration.data.status) && active){
-          setName(prev=>prev||registration.data!.full_name||'');
-          setEmail(prev=>prev||registration.data!.personal_email||'');
-          setPhone(prev=>prev||registration.data!.phone||'');
+        const db = requireSupabase();
+        const bank = await db.from('shop_settings').select('bank_name,account_name,account_number,bank_branch').eq('id', true).single();
+        if (bank.error) throw bank.error;
+        if (active) {
+          setBank({
+            bank: bank.data.bank_name,
+            accountName: bank.data.account_name,
+            accountNumber: bank.data.account_number,
+            branch: bank.data.bank_branch,
+          });
         }
-      }catch(e){if(active)setSubmitError(errorMessage(e));}
+        const {
+          data: { session: existingSession },
+        } = await db.auth.getSession();
+        if (!existingSession) return;
+        const registration = await db
+          .from('registrations')
+          .select('full_name,personal_email,phone,status')
+          .eq('user_id', existingSession.user.id)
+          .maybeSingle();
+        if (!registration.error && registration.data && ['pending', 'approved'].includes(registration.data.status) && active) {
+          setName((prev) => prev || registration.data!.full_name || '');
+          setEmail((prev) => prev || registration.data!.personal_email || '');
+          setPhone((prev) => prev || registration.data!.phone || '');
+        }
+      } catch (e) {
+        if (active) setSubmitError(errorMessage(e));
+      }
     }
-    void prepare();return()=>{active=false;};
-  },[isClaimModalOpen,cartItems,isSuccess]);
+    void loadBankAndProfile();
+    return () => {
+      active = false;
+    };
+  }, [isClaimModalOpen, isSuccess]);
+
+  useEffect(() => {
+    if (!isClaimModalOpen || isSuccess || !cartItems.length || !allItemsConfigured) {
+      setQuote(null);
+      setQuoting(false);
+      return;
+    }
+    let active = true;
+    setQuote(null);
+    setQuoting(true);
+    setSubmitError('');
+    quoteOrder(cartItems)
+      .then((current) => {
+        if (active) setQuote(current);
+      })
+      .catch((e) => {
+        if (active) setSubmitError(errorMessage(e));
+      })
+      .finally(() => {
+        if (active) setQuoting(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isClaimModalOpen, cartItems, allItemsConfigured, isSuccess]);
 
   // free the preview image when it is replaced / removed / the modal unmounts
   useEffect(() => {
@@ -227,11 +281,37 @@ export const ClaimConfirmationModal: React.FC = () => {
     return Object.keys(next).length === 0;
   };
 
-  const goToPayment = (e: React.FormEvent) => {
+  const goToPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cartItems.length === 0 || !quote || comingSoon) return;
-    if (!BANK.bank || !BANK.accountName || !BANK.accountNumber) {setSubmitError('Bank details have not been configured. Pre-orders will open once payment instructions are ready.');return;}
-    if (validateDetails()) setStep(2);
+    if (cartItems.length === 0 || comingSoon || quoting || submitting) return;
+    const detailsValid = validateDetails();
+    if (!allItemsConfigured) {
+      setOptionErrorsShown(true);
+    }
+    if (!detailsValid || !allItemsConfigured) {
+      if (detailsValid && !allItemsConfigured) {
+        orderSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      return;
+    }
+    if (!BANK.bank || !BANK.accountName || !BANK.accountNumber) {
+      setSubmitError('Bank details have not been configured. Pre-orders will open once payment instructions are ready.');
+      return;
+    }
+    if (!quote) {
+      setQuoting(true);
+      setSubmitError('');
+      try {
+        const current = await quoteOrder(cartItems);
+        setQuote(current);
+      } catch (err) {
+        setSubmitError(errorMessage(err));
+        return;
+      } finally {
+        setQuoting(false);
+      }
+    }
+    setStep(2);
   };
 
   // ---------------- step 2: receipt ----------------
@@ -364,7 +444,7 @@ export const ClaimConfirmationModal: React.FC = () => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[#E5DDD0] bg-[#FAF6EE] p-5 text-[#252321] shadow-2xl sm:p-8"
+            className="relative z-10 max-h-[90dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl border border-[#E5DDD0] bg-[#FAF6EE] p-5 text-[#252321] shadow-2xl sm:p-8"
           >
             {/* Corner Decorative Seal */}
             <div className="pointer-events-none absolute right-0 top-0 h-32 w-32 bg-gradient-to-bl from-[#C9362B]/10 to-transparent" />
@@ -474,23 +554,27 @@ export const ClaimConfirmationModal: React.FC = () => {
                       />
                     </Field>
 
-                    {/* compact order summary */}
-                    <div className="rounded-xl border border-[#E5DDD0] bg-white/80 p-3">
-                      <p className="mb-2 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#736B63]">
-                        Your order · {totalQty} {totalQty === 1 ? 'item' : 'items'}
-                      </p>
-                      <ul className="max-h-36 space-y-2 overflow-y-auto pr-1">
-                        {cartItems.map((item) => (
-                          <li key={item.cartId} className="flex items-center gap-3 text-xs">
-                            <img src={item.image} alt="" className="h-9 w-9 shrink-0 rounded-lg border border-[#E5DDD0] bg-[#F8F3E9] object-contain p-1" />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate font-['Jansina','Bison',sans-serif] text-sm font-bold tracking-wide">{item.name}</span>
-                              <span className="block truncate text-[10px] font-semibold uppercase tracking-wider text-[#C9362B]">
-                                {item.variant}{item.size ? ` · SIZE ${item.size}` : ''}{item.customColor ? ` · ${item.customColor}` : ''}
-                              </span>
-                            </span>
-                            <span className="font-mono text-[#736B63]">×{item.quantity}</span>
-                          </li>
+                    {/* order summary & fit/size/colour selection */}
+                    <div ref={orderSectionRef} className="rounded-xl border border-[#E5DDD0] bg-white/80 p-3">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <p className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#736B63]">
+                          Your order · {totalQty} {totalQty === 1 ? 'item' : 'items'}
+                        </p>
+                        {!allItemsConfigured && (
+                          <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-wider text-[#B51E23]">
+                            Select options below
+                          </span>
+                        )}
+                      </div>
+                      <ul className="space-y-2.5">
+                        {cartItems.map((item, idx) => (
+                          <CheckoutItemConfigurator
+                            key={`${item.productId}-${idx}`}
+                            item={item}
+                            optionState={itemOptionStates[idx]}
+                            showErrors={optionErrorsShown}
+                            onUpdateOptions={updateCartItemOptions}
+                          />
                         ))}
                       </ul>
                       <div className="mt-3 flex items-center justify-between border-t border-[#252321]/10 pt-2">
@@ -509,11 +593,20 @@ export const ClaimConfirmationModal: React.FC = () => {
                       </button>
                       <button
                         type="submit"
-                        disabled={!quote || submitting}
+                        disabled={submitting || quoting}
                         className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C9362B] px-4 py-3 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-widest text-white shadow-[0_4px_16px_rgba(201,54,43,0.3)] transition-all hover:bg-[#9E171C] disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        <span>Continue</span>
-                        <ArrowRight size={14} />
+                        {quoting ? (
+                          <>
+                            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                            <span>Checking…</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Continue</span>
+                            <ArrowRight size={14} />
+                          </>
+                        )}
                       </button>
                     </div>
                   </form>

@@ -1,11 +1,14 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Trash2, ArrowRight, ShoppingBag, ShieldAlert } from 'lucide-react';
+import { X, Trash2, ArrowRight, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useMerch } from '../../context/MerchContext';
+import { useCatalog } from '../../context/CatalogContext';
+import { getPendingSelectionHint, inspectCartItemOptions } from '../../utils/cartOptions';
 
 export const CartDrawer: React.FC = () => {
   const { isCartOpen, closeCart, cartItems, removeFromCart, updateQuantity, openClaimModal } = useMerch();
+  const { products } = useCatalog();
 
   return (
     <AnimatePresence>
@@ -75,7 +78,9 @@ export const CartDrawer: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                cartItems.map((item) => (
+                cartItems.map((item) => {
+                  const pendingHint = getPendingSelectionHint(inspectCartItemOptions(item, products));
+                  return (
                   <div
                     key={item.cartId}
                     className="flex gap-3 p-3 sm:gap-4 sm:p-3.5 rounded-xl bg-white border border-[#E5DDD0] relative group shadow-xs"
@@ -109,7 +114,7 @@ export const CartDrawer: React.FC = () => {
                       </p>
 
                       {/* Size & Colour Badges */}
-                      {(item.size || item.customColor) && (
+                      {(item.size || item.customColor || pendingHint) && (
                         <div className="mb-2 flex flex-wrap items-center gap-1.5">
                           {item.size && (
                             <span className="inline-block px-2 py-0.5 rounded bg-[#FAF6EE] border border-[#E5DDD0] text-[10px] font-mono text-[#C9362B] font-bold">
@@ -119,6 +124,11 @@ export const CartDrawer: React.FC = () => {
                           {item.customColor && (
                             <span className="inline-block px-2 py-0.5 rounded bg-[#FAF6EE] border border-[#E5DDD0] text-[10px] font-mono text-[#252321] font-semibold">
                               {item.customColor}
+                            </span>
+                          )}
+                          {pendingHint && (
+                            <span className="inline-block px-2 py-0.5 rounded bg-[#C9362B]/10 border border-[#C9362B]/25 text-[10px] font-['Montserrat',sans-serif] text-[#B51E23] font-bold">
+                              {pendingHint}
                             </span>
                           )}
                         </div>
@@ -154,7 +164,8 @@ export const CartDrawer: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
 

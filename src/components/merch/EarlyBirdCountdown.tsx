@@ -97,18 +97,18 @@ export const EarlyBirdCountdown: React.FC<{
 
   return (
     <div
-      className={`inline-flex max-w-full flex-col items-center gap-2.5 rounded-2xl border-2 border-[#252321] bg-white/95 px-3.5 py-3 shadow-[5px_5px_0_#252321] sm:flex-row sm:gap-5 sm:px-6 sm:py-3.5 ${className}`}
+      className={`inline-flex max-w-full flex-col items-center gap-3.5 rounded-2xl border-2 border-[#252321] bg-white/95 px-4 py-3.5 shadow-[6px_6px_0_#252321] sm:px-7 sm:py-4 md:flex-row md:gap-6 md:rounded-3xl ${className}`}
       aria-live="off"
     >
-      <div className="flex items-center gap-2 text-left">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#B51E23] text-white">
-          <Clock size={15} aria-hidden="true" />
+      <div className="flex items-center gap-3 text-left sm:gap-3.5">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#B51E23] text-white sm:h-12 sm:w-12">
+          <Clock className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
         </span>
         <div>
-          <p className="font-['Montserrat',sans-serif] text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#B51E23]">
+          <p className="font-['Montserrat',sans-serif] text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#B51E23] sm:text-xs">
             Early-Bird Offer Live
           </p>
-          <p className="font-['Montserrat',sans-serif] text-xs font-bold text-[#252321]">
+          <p className="font-['Montserrat',sans-serif] text-sm font-bold text-[#252321] sm:text-base">
             Bundle prices end in
           </p>
         </div>
@@ -117,16 +117,16 @@ export const EarlyBirdCountdown: React.FC<{
       <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
         {units.map((u, idx) => (
           <React.Fragment key={u.label}>
-            <div className="flex min-w-[44px] flex-col items-center rounded-xl border border-[#E5DDD0] bg-[#FAF6EE] px-2 py-1.5 sm:min-w-[54px]">
-              <span className="font-['Oswald',sans-serif] text-lg font-bold leading-none tracking-wide text-[#252321] sm:text-xl">
+            <div className="flex min-w-[54px] flex-col items-center rounded-xl border border-[#E5DDD0] bg-[#FAF6EE] px-2.5 py-2 sm:min-w-[72px] sm:rounded-2xl sm:px-3 sm:py-2.5">
+              <span className="font-['Oswald',sans-serif] text-2xl font-bold leading-none tracking-wide text-[#252321] sm:text-4xl">
                 {u.value}
               </span>
-              <span className="mt-0.5 font-['Montserrat',sans-serif] text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#736B63]">
+              <span className="mt-1 font-['Montserrat',sans-serif] text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#736B63] sm:mt-1.5 sm:text-[10.5px]">
                 {u.label}
               </span>
             </div>
             {idx < units.length - 1 && (
-              <span aria-hidden="true" className="font-mono text-sm font-bold text-[#C9362B]">
+              <span aria-hidden="true" className="font-mono text-lg font-extrabold text-[#C9362B] sm:text-2xl">
                 :
               </span>
             )}

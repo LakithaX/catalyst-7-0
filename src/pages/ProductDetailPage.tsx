@@ -54,7 +54,6 @@ export const ProductDetailPage: React.FC = () => {
   const [selectedSize, setSelectedSize] = useState<string | undefined>(undefined);
   const [teeColor, setTeeColor] = useState<TeeColorId>('black');
   const [wristbandColor, setWristbandColor] = useState<WristbandColorId>('purple');
-  const [showSizeChart, setShowSizeChart] = useState(false);
   const [sizeError, setSizeError] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isClaimedEffect, setIsClaimedEffect] = useState(false);
@@ -72,7 +71,6 @@ export const ProductDetailPage: React.FC = () => {
     setSelectedFit('regular');
     setTeeColor('black');
     setWristbandColor('purple');
-    setShowSizeChart(false);
     setSizeError(false);
     setIsClaimedEffect(false);
     if (product?.options?.sizes && product.options.sizes.length === 1) {
@@ -80,7 +78,13 @@ export const ProductDetailPage: React.FC = () => {
     } else {
       setSelectedSize(undefined);
     }
-    scrollTopOrRestore();
+    if (window.location.hash === '#product-size-chart') {
+      window.requestAnimationFrame(() => {
+        document.getElementById('product-size-chart')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    } else {
+      scrollTopOrRestore();
+    }
 
     if (product) {
       document.title = `${product.name}: ${product.variant} | Catalyst 7.0 Merch`;
@@ -159,6 +163,7 @@ export const ProductDetailPage: React.FC = () => {
     .map((sz) => ({ raw: sz, parsed: parseFitSizeVariant(sz) }))
     .filter((entry): entry is { raw: string; parsed: { fit: TeeFit; size: TeeSizeCode } } => entry.parsed !== null);
   const hasFitSelection = fitVariants.length > 0;
+  const hasProductSizeChart = hasFitSelection || Boolean(product.hasSizeChart);
   const requiresSize = Boolean(allSizes.length > 1);
 
   const selectedParsed = selectedSize ? parseFitSizeVariant(selectedSize) : null;
@@ -464,11 +469,13 @@ export const ProductDetailPage: React.FC = () => {
                           </label>
                           <button
                             type="button"
-                            onClick={() => setShowSizeChart((v) => !v)}
+                            onClick={() =>
+                              document.getElementById('product-size-chart')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                            }
                             className="inline-flex cursor-pointer items-center gap-1.5 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-wider text-[#C9362B] underline underline-offset-4 hover:text-[#252321]"
                           >
                             <Ruler size={13} aria-hidden="true" />
-                            {showSizeChart ? 'Hide Size Chart' : 'Size Chart'}
+                            Size Chart
                           </button>
                         </div>
                         <div className="grid grid-cols-2 gap-2.5">
@@ -540,15 +547,6 @@ export const ProductDetailPage: React.FC = () => {
                           })}
                         </div>
                       </div>
-
-                      {showSizeChart && (
-                        <SizeChartPanel
-                          fit={selectedFit}
-                          onFitChange={chooseFit}
-                          selectedSize={selectedParsed?.size}
-                          compact
-                        />
-                      )}
                     </>
                   ) : product.options?.sizes && product.options.sizes.length > 0 ? (
                     <div>
@@ -657,8 +655,79 @@ export const ProductDetailPage: React.FC = () => {
           </div>
         </div>
 
+        {/* ── DESCRIPTION & SIZE CHART ── */}
+        {(product.description || product.materialDetails?.length || product.careInstructions?.length || hasProductSizeChart) && (
+          <section
+            id="product-description"
+            aria-labelledby="product-description-heading"
+            className="mt-12 rounded-3xl border border-[#252321]/15 bg-white/95 p-5 shadow-[0_14px_40px_rgba(37,35,33,0.06)] sm:mt-16 sm:p-8"
+          >
+            <div className={`grid grid-cols-1 gap-8 ${hasProductSizeChart ? 'items-start lg:grid-cols-12' : ''}`}>
+              <div className={hasProductSizeChart ? 'lg:col-span-5' : ''}>
+                <div className="mb-3">
+                  <SectionTag kanji="説">DESCRIPTION &amp; DETAILS</SectionTag>
+                </div>
+                <h3
+                  id="product-description-heading"
+                  className="brush-heading font-['Jansina','Bison',sans-serif] text-2xl uppercase tracking-wider text-[#1B0209] sm:text-3xl"
+                >
+                  {product.name} · {product.variant}
+                </h3>
+
+                {product.description && (
+                  <p className="mt-3 font-sans text-sm leading-relaxed text-[#4A4540] sm:text-base">
+                    {product.description}
+                  </p>
+                )}
+
+                {product.materialDetails && product.materialDetails.length > 0 && (
+                  <div className="mt-6 border-t border-[#E5DDD0] pt-5">
+                    <h4 className="mb-3 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.2em] text-[#C9362B]">
+                      {packMeta ? "What's Included" : 'Highlights & Specifications'}
+                    </h4>
+                    <ul className="space-y-2 text-xs text-[#3D3833] sm:text-sm">
+                      {product.materialDetails.map((detail) => (
+                        <li key={detail} className="flex items-start gap-2.5">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C9362B]" aria-hidden="true" />
+                          <span>{detail}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {product.careInstructions && product.careInstructions.length > 0 && (
+                  <div className="mt-5 border-t border-[#E5DDD0] pt-4">
+                    <h4 className="mb-2 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.2em] text-[#736B63]">
+                      Care Instructions
+                    </h4>
+                    <ul className="space-y-1.5 text-xs text-[#59524C]">
+                      {product.careInstructions.map((care) => (
+                        <li key={care} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#736B63]" aria-hidden="true" />
+                          <span>{care}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+
+              {hasProductSizeChart && (
+                <div id="product-size-chart" className="scroll-mt-24 lg:col-span-7">
+                  <SizeChartPanel
+                    fit={selectedFit}
+                    onFitChange={chooseFit}
+                    selectedSize={selectedParsed?.size}
+                  />
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
         {/* ── RELATED MERCHANDISE ── */}
-        <section className="relative mt-24 pt-4">
+        <section className="relative mt-16 pt-4 sm:mt-20">
           <WaveDivider className="mb-14" />
 
           <div className="mb-8 flex flex-wrap items-end justify-between gap-3" data-reveal="up">

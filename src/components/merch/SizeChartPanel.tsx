@@ -60,11 +60,11 @@ export const SizeChartPanel: React.FC<SizeChartPanelProps> = ({
         </div>
       </div>
 
-      <div className={`grid items-center gap-4 ${compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-[170px_1fr]'}`}>
+      <div className={`grid items-center gap-4 ${compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-[210px_1fr]'}`}>
         {/* Tee Measurement Diagram */}
         {!compact && (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-[#E5DDD0] bg-[#FAF6EE]/70 p-3">
-            <svg viewBox="0 0 180 155" fill="none" className="h-28 w-auto" aria-hidden="true">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-[#E5DDD0] bg-[#FAF6EE]/70 p-4">
+            <svg viewBox="0 0 180 155" fill="none" className="h-36 w-auto sm:h-40" aria-hidden="true">
               {/* Shirt outline (wider shoulders for oversized) */}
               {activeFit === 'oversized' ? (
                 <path
@@ -84,18 +84,18 @@ export const SizeChartPanel: React.FC<SizeChartPanelProps> = ({
                 />
               )}
               <path d="M65 18 C75 30, 105 30, 115 18" stroke="#252321" strokeWidth="1.6" />
-              {/* A: Length line */}
-              <line x1="112" y1="22" x2="112" y2="140" stroke="#C9362B" strokeWidth="1.6" strokeDasharray="3 2" />
-              <circle cx="112" cy="22" r="2.2" fill="#C9362B" />
-              <circle cx="112" cy="140" r="2.2" fill="#C9362B" />
-              <text x="103" y="64" fill="#C9362B" fontSize="11" fontWeight="700">A</text>
-              {/* B: Width line */}
-              <line x1="50" y1="80" x2="130" y2="80" stroke="#C9362B" strokeWidth="1.6" strokeDasharray="3 2" />
-              <circle cx="50" cy="80" r="2.2" fill="#C9362B" />
-              <circle cx="130" cy="80" r="2.2" fill="#C9362B" />
+              {/* A: Length line with arrow tips */}
+              <line x1="112" y1="22" x2="112" y2="140" stroke="#C9362B" strokeWidth="1.7" strokeDasharray="3 2" />
+              <path d="M109.5 25 L112 20.5 L114.5 25 Z" fill="#C9362B" />
+              <path d="M109.5 137 L112 141.5 L114.5 137 Z" fill="#C9362B" />
+              <text x="103" y="62" fill="#C9362B" fontSize="11" fontWeight="700">A</text>
+              {/* B: Width line with arrow tips */}
+              <line x1="50" y1="80" x2="130" y2="80" stroke="#C9362B" strokeWidth="1.7" strokeDasharray="3 2" />
+              <path d="M53 77.5 L48.5 80 L53 82.5 Z" fill="#C9362B" />
+              <path d="M127 77.5 L131.5 80 L127 82.5 Z" fill="#C9362B" />
               <text x="86" y="74" fill="#C9362B" fontSize="11" fontWeight="700">B</text>
             </svg>
-            <div className="mt-1 flex items-center gap-3 text-[10px] font-semibold text-[#3D3833]">
+            <div className="mt-2 flex items-center gap-3 text-[11px] font-semibold text-[#3D3833]">
               <span className="inline-flex items-center gap-1">
                 <span className="inline-grid h-4 w-4 place-items-center rounded-full bg-[#C9362B] text-[9px] font-bold text-white">A</span>
                 Length

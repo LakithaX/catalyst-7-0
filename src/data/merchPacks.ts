@@ -52,19 +52,63 @@ export const WRISTBAND_COLORS: ColorChoice<WristbandColorId>[] = [
 /** Formats selected pack colors into a compact customer & admin readable summary. */
 export function formatPackColorSelection(
   items: ItemKey[],
-  teeColor: TeeColorId,
-  wristbandColor: WristbandColorId
+  teeColor?: TeeColorId,
+  wristbandColor?: WristbandColorId
 ): string {
   const parts: string[] = [];
-  if (items.includes('tee')) {
-    const t = TEE_COLORS.find((c) => c.id === teeColor) || TEE_COLORS[0];
-    parts.push(`${t.shortName} Tee`);
+  if (items.includes('tee') && teeColor) {
+    const t = TEE_COLORS.find((c) => c.id === teeColor);
+    if (t) parts.push(`${t.shortName} Tee`);
   }
-  if (items.includes('wristband')) {
-    const w = WRISTBAND_COLORS.find((c) => c.id === wristbandColor) || WRISTBAND_COLORS[0];
-    parts.push(`${w.shortName} Wristband`);
+  if (items.includes('wristband') && wristbandColor) {
+    const w = WRISTBAND_COLORS.find((c) => c.id === wristbandColor);
+    if (w) parts.push(`${w.shortName} Wristband`);
   }
   return parts.join(' · ');
+}
+
+/** Parses a formatted pack color summary back into TeeColorId / WristbandColorId values. */
+export function parsePackColorSelection(
+  items: ItemKey[],
+  customColor?: string
+): { teeColor?: TeeColorId; wristbandColor?: WristbandColorId } {
+  const parts = (customColor || '')
+    .split('·')
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  let teeColor: TeeColorId | undefined;
+  let wristbandColor: WristbandColorId | undefined;
+
+  for (const part of parts) {
+    if (items.includes('tee') && !teeColor) {
+      const teeMatch = TEE_COLORS.find(
+        (c) => new RegExp(`^${c.shortName}\\s+Tee$`, 'i').test(part) || new RegExp(`^${c.name}$`, 'i').test(part)
+      );
+      if (teeMatch) {
+        teeColor = teeMatch.id;
+        continue;
+      }
+    }
+    if (items.includes('wristband') && !wristbandColor) {
+      const bandMatch = WRISTBAND_COLORS.find(
+        (c) => new RegExp(`^${c.shortName}\\s+Wristband$`, 'i').test(part) || new RegExp(`^${c.name}$`, 'i').test(part)
+      );
+      if (bandMatch) {
+        wristbandColor = bandMatch.id;
+      }
+    }
+  }
+
+  return { teeColor, wristbandColor };
+}
+
+/** Returns true when all selectable colour items in a pack have a chosen colour. */
+export function isPackColorComplete(items: ItemKey[], customColor?: string): boolean {
+  const { teeColor, wristbandColor } = parsePackColorSelection(items, customColor);
+  if (items.includes('tee') && !teeColor) return false;
+  if (items.includes('wristband') && !wristbandColor) return false;
+  return true;
 }
 
 /** Fallback Early Bird flag & 10-day deadline (ISO 8601 +05:30). Overridden by Supabase shop_settings when available. */

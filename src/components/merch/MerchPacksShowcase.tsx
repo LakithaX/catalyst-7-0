@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Ruler, ShoppingBag, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, ShoppingBag, Sparkles } from 'lucide-react';
 import { useCatalog } from '../../context/CatalogContext';
 import { useMerch } from '../../context/MerchContext';
 import {
   ITEM_PRICES,
   PACKS,
-  TEE_COLORS,
-  WRISTBAND_COLORS,
-  formatPackColorSelection,
   itemLabel,
   lkr,
   packPrice,
@@ -16,15 +13,9 @@ import {
   separateTotal,
   type ItemKey,
   type MerchPack,
-  type Size,
-  type TeeColorId,
-  type WristbandColorId,
 } from '../../data/merchPacks';
 import { PACK_PRODUCTS } from '../../data/merchProducts';
-import { TEE_SIZES, makeFitSizeVariant, type TeeSizeCode } from '../../data/sizeCharts';
 import { EarlyBirdCountdown, useEarlyBirdCountdown } from './EarlyBirdCountdown';
-import { SizeChartPanel } from './SizeChartPanel';
-import { PackColorSelector } from './PackColorSelector';
 
 const ITEM_KANJI: Record<ItemKey, string> = { tee: '衣', wristband: '輪', stickers: '印', hat: '帽' };
 
@@ -42,51 +33,27 @@ const EB_TEXT_SHADOW = `${ebRing(0.03, '#fff')},${ebRing(0.07, '#252321')},0.09e
 
 function PackBundleCard({
   pack,
-  fit,
   earlyBirdLive,
   liveProduct,
-  onOpenSizeChart,
 }: {
   pack: MerchPack;
-  fit: Size;
   earlyBirdLive: boolean;
   liveProduct?: (typeof PACK_PRODUCTS)[number];
-  onOpenSizeChart: (fit: Size) => void;
 }) {
   const { addToCart, openCart } = useMerch();
-  const [cardFit, setCardFit] = useState<Size>(fit);
-  const [selectedSize, setSelectedSize] = useState<TeeSizeCode | undefined>(undefined);
-  const [teeColor, setTeeColor] = useState<TeeColorId>('black');
-  const [wristbandColor, setWristbandColor] = useState<WristbandColorId>('purple');
-  const [sizeError, setSizeError] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
-  // Sync card fit when user toggles the global header fit selector
-  React.useEffect(() => {
-    setCardFit(fit);
-  }, [fit]);
-
-  const effectiveFit: Size = pack.hasFit ? cardFit : 'regular';
-  const price = packPrice(pack, effectiveFit, earlyBirdLive);
-  const standard = pack.price[effectiveFit].standard;
-  const sep = separateTotal(pack, effectiveFit);
-  const save = packSaving(pack, effectiveFit, earlyBirdLive);
-
-  const selectedTeeChoice = TEE_COLORS.find((c) => c.id === teeColor) || TEE_COLORS[0];
-  const selectedWristbandChoice = WRISTBAND_COLORS.find((c) => c.id === wristbandColor) || WRISTBAND_COLORS[0];
-  const colorSummary = formatPackColorSelection(pack.items, teeColor, wristbandColor);
+  const price = packPrice(pack, 'regular', earlyBirdLive);
+  const standard = pack.price.regular.standard;
+  const sep = separateTotal(pack, 'regular');
+  const save = packSaving(pack, 'regular', earlyBirdLive);
 
   const handleAddPack = () => {
     const targetProduct = liveProduct || PACK_PRODUCTS.find((p) => p.id === pack.productId);
     if (!targetProduct) return;
 
-    if (pack.hasFit && !selectedSize) {
-      setSizeError(true);
-      return;
-    }
-    setSizeError(false);
-    const variantSize = pack.hasFit && selectedSize ? makeFitSizeVariant(effectiveFit, selectedSize) : (liveProduct?.options?.sizes?.[0] || 'ONE SIZE');
-    addToCart(targetProduct, variantSize, 1, colorSummary || undefined);
+    const fixedSize = !pack.hasFit ? (liveProduct?.options?.sizes?.[0] || 'ONE SIZE') : undefined;
+    addToCart(targetProduct, fixedSize, 1);
     setJustAdded(true);
     window.setTimeout(() => {
       setJustAdded(false);
@@ -132,7 +99,7 @@ function PackBundleCard({
         />
         <img
           src={pack.cutout}
-          alt={`${pack.name}: ${pack.items.map((k) => itemLabel(k, effectiveFit)).join(', ')}`}
+          alt={`${pack.name}: ${pack.items.map((k) => itemLabel(k, 'regular')).join(', ')}`}
           loading="lazy"
           decoding="async"
           className="relative z-10 h-full w-full object-contain drop-shadow-[0_14px_18px_rgba(60,12,16,0.22)] transition-transform duration-500 group-hover:scale-105"
@@ -157,142 +124,28 @@ function PackBundleCard({
         </div>
 
         <ul className="mt-2.5 flex flex-wrap gap-1.5">
-          {pack.items.map((k) => {
-            const swatch =
-              k === 'tee'
-                ? selectedTeeChoice.swatch
-                : k === 'wristband'
-                  ? selectedWristbandChoice.swatch
-                  : undefined;
-            const colorTag =
-              k === 'tee'
-                ? selectedTeeChoice.shortName
-                : k === 'wristband'
-                  ? selectedWristbandChoice.shortName
-                  : undefined;
-            return (
-              <li
-                key={k}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#E5DDD0] bg-[#FAF6EE] py-1 pl-1 pr-3"
+          {pack.items.map((k) => (
+            <li
+              key={k}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5DDD0] bg-[#FAF6EE] py-1 pl-1 pr-3"
+            >
+              <span
+                aria-hidden="true"
+                className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#C9362B] text-[11px] font-bold text-white"
               >
-                <span
-                  aria-hidden="true"
-                  className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#C9362B] text-[11px] font-bold text-white"
-                >
-                  {ITEM_KANJI[k]}
-                </span>
-                <span className="inline-flex items-center whitespace-nowrap font-['Montserrat',sans-serif] text-[11px] font-bold leading-none text-[#252321]">
-                  {itemLabel(k, effectiveFit)}
-                  {swatch && colorTag && (
-                    <span className="ml-1.5 inline-flex items-center gap-1 font-semibold text-[#59524C]">
-                      <span
-                        aria-hidden="true"
-                        className="inline-block h-2 w-2 rounded-full border border-[#252321]/30"
-                        style={{ backgroundColor: swatch }}
-                      />
-                      {colorTag}
-                    </span>
-                  )}
-                  <span className="ml-1.5 hidden font-medium text-[#736B63] sm:inline">{lkr(ITEM_PRICES[k][effectiveFit])}</span>
-                </span>
-              </li>
-            );
-          })}
+                {ITEM_KANJI[k]}
+              </span>
+              <span className="inline-flex items-center whitespace-nowrap font-['Montserrat',sans-serif] text-[11px] font-bold leading-none text-[#252321]">
+                {k === 'tee' && pack.hasFit ? 'T-shirt (Reg / Oversized)' : itemLabel(k, 'regular')}
+                <span className="ml-1.5 hidden font-medium text-[#736B63] sm:inline">{lkr(ITEM_PRICES[k].regular)}</span>
+              </span>
+            </li>
+          ))}
         </ul>
       </div>
 
-      {/* Fit, Size & Colour Controls */}
-      <div className="mt-3 space-y-3 rounded-xl border border-[#E5DDD0] bg-[#FAF6EE]/70 p-2.5">
-        {pack.hasFit ? (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div role="group" aria-label={`${pack.name} fit`} className="inline-flex rounded-full border border-[#252321]/25 bg-white p-0.5">
-                {(['regular', 'oversized'] as Size[]).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    aria-pressed={cardFit === f}
-                    onClick={() => setCardFit(f)}
-                    className={`min-h-[40px] cursor-pointer rounded-full px-3.5 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.14em] transition-colors sm:min-h-[32px] ${
-                      cardFit === f ? 'bg-[#C9362B] text-white' : 'text-[#252321] hover:bg-black/5'
-                    }`}
-                  >
-                    {f === 'regular' ? 'Regular' : 'Oversized'}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onOpenSizeChart(cardFit)}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-wider text-[#B51E23] underline underline-offset-4 hover:text-[#252321]"
-              >
-                <Ruler size={12} aria-hidden="true" />
-                Size Chart
-              </button>
-            </div>
-
-            <div>
-              <div className="mb-1 flex items-center justify-between">
-                <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#59524C]">
-                  T-Shirt Size
-                </span>
-                {sizeError && (
-                  <span role="alert" className="font-['Montserrat',sans-serif] text-[10px] font-bold text-[#C9362B]">
-                    Please select a size
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-2 sm:gap-1.5">
-                {TEE_SIZES.map((sz) => {
-                  const active = selectedSize === sz;
-                  return (
-                    <button
-                      key={sz}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        setSelectedSize(sz);
-                        setSizeError(false);
-                      }}
-                      className={`min-h-[40px] min-w-[44px] cursor-pointer rounded-lg border px-2.5 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase transition-all sm:min-h-[34px] sm:min-w-[38px] sm:px-2 ${
-                        active
-                          ? 'border-[#C9362B] bg-[#C9362B] text-white shadow-xs'
-                          : sizeError
-                            ? 'border-[#C9362B]/60 bg-white text-[#252321] hover:border-[#C9362B]'
-                            : 'border-[#252321]/20 bg-white text-[#252321] hover:border-[#C9362B]'
-                      }`}
-                    >
-                      {sz}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#59524C]">
-              Fit / Size
-            </span>
-            <span className="rounded-md border border-[#E5DDD0] bg-white px-2.5 py-1 font-['Montserrat',sans-serif] text-[10.5px] font-bold uppercase tracking-wider text-[#252321]">
-              One Size (All Accessories)
-            </span>
-          </div>
-        )}
-
-        <PackColorSelector
-          items={pack.items}
-          teeColor={teeColor}
-          wristbandColor={wristbandColor}
-          onTeeColorChange={setTeeColor}
-          onWristbandColorChange={setWristbandColor}
-          compact
-        />
-      </div>
-
       {/* Price & Add to Cart */}
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-dashed border-[#252321]/20 pt-3">
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-dashed border-[#252321]/20 pt-3.5">
         <div className="min-w-0">
           {earlyBirdLive && (
             <span
@@ -317,6 +170,11 @@ function PackBundleCard({
           </div>
           <p className="mt-0.5 text-[11px] text-[#59524C]">
             Separate items: {lkr(sep)} · <strong className="text-[#B51E23]">Save {lkr(save)}</strong>
+          </p>
+          <p className="mt-1 text-[11px] font-medium text-[#736B63]">
+            {pack.hasFit
+              ? 'Choose fit, size & colours at checkout (Oversized +LKR 100)'
+              : 'Choose wristband colour at checkout'}
           </p>
         </div>
 
@@ -351,10 +209,6 @@ export const MerchPacksShowcase: React.FC = () => {
   const { products, earlyBirdActive, earlyBirdEndsAt, merchPacksActive } = useCatalog();
   const { expired } = useEarlyBirdCountdown(earlyBirdEndsAt);
   const earlyBirdLive = earlyBirdActive && !expired;
-
-  const [globalFit, setGlobalFit] = useState<Size>('regular');
-  const [showSizeChart, setShowSizeChart] = useState(false);
-  const [chartFit, setChartFit] = useState<Size>('regular');
 
   if (!merchPacksActive) return null;
 
@@ -409,63 +263,14 @@ export const MerchPacksShowcase: React.FC = () => {
           )}
 
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[#4A4540] sm:text-base">
-            Save more when you bundle your Catalyst 7.0 T-shirt, bucket hat, woven wristband, and sticker pack. Pick Regular or Oversized fit across XS–3XL.
+            Save more when you bundle your Catalyst 7.0 T-shirt, bucket hat, woven wristband, and sticker pack. Select your fit, size, and colours at checkout.
           </p>
 
           {/* 10-Day Early Bird Countdown Timer */}
           <div className="mt-6 flex w-full justify-center">
             <EarlyBirdCountdown endsAt={earlyBirdEndsAt} active={earlyBirdActive} variant="banner" />
           </div>
-
-          {/* Global Fit Switcher + Size Chart Toggle */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <div
-              role="group"
-              aria-label="Preview all packs in T-shirt fit"
-              className="inline-flex max-w-full flex-wrap justify-center rounded-full border-2 border-[#252321] bg-white p-1"
-            >
-              {(['regular', 'oversized'] as Size[]).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={globalFit === f}
-                  onClick={() => setGlobalFit(f)}
-                  className={`min-h-[44px] cursor-pointer rounded-full px-3.5 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.12em] transition-colors sm:px-5 sm:text-xs sm:tracking-[0.16em] ${
-                    globalFit === f ? 'bg-[#C9362B] text-white' : 'text-[#252321] hover:bg-[#252321]/5'
-                  }`}
-                >
-                  {/* prices come from the data file, so they can never drift out of date */}
-                  <span className="sm:hidden">{f === 'regular' ? `Regular (${ITEM_PRICES.tee.regular.toLocaleString('en-LK')})` : `Oversized (${ITEM_PRICES.tee.oversized.toLocaleString('en-LK')})`}</span>
-                  <span className="hidden sm:inline">{f === 'regular' ? `Regular T (${lkr(ITEM_PRICES.tee.regular)} base)` : `Oversized T (${lkr(ITEM_PRICES.tee.oversized)} base)`}</span>
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setChartFit(globalFit);
-                setShowSizeChart((v) => !v);
-              }}
-              aria-expanded={showSizeChart}
-              className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-[#252321] bg-white px-4 font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-[0.12em] text-[#252321] transition-colors hover:bg-[#252321] hover:text-white sm:px-5 sm:text-xs sm:tracking-[0.14em]"
-            >
-              <Ruler size={14} aria-hidden="true" />
-              <span className="sm:hidden">{showSizeChart ? 'Hide Size Chart' : 'Size Charts (XS–3XL)'}</span>
-              <span className="hidden sm:inline">{showSizeChart ? 'Hide Size Chart' : 'Regular & Oversized Size Charts'}</span>
-            </button>
-          </div>
         </div>
-
-        {/* Expandable Size Chart Panel */}
-        {showSizeChart && (
-          <div className="mx-auto mb-10 max-w-2xl">
-            <SizeChartPanel
-              fit={chartFit}
-              onFitChange={setChartFit}
-            />
-          </div>
-        )}
 
         {/* All 4 Pack Cards Grid (extra top gap so the hanging EARLY BIRD tags never touch what is above) */}
         <div className="grid grid-cols-1 gap-x-6 gap-y-9 pt-3 lg:grid-cols-2 lg:gap-x-8 lg:gap-y-10">
@@ -473,13 +278,8 @@ export const MerchPacksShowcase: React.FC = () => {
             <PackBundleCard
               key={pack.id}
               pack={pack}
-              fit={globalFit}
               earlyBirdLive={earlyBirdLive}
               liveProduct={liveById.get(pack.productId)}
-              onOpenSizeChart={(f) => {
-                setChartFit(f);
-                setShowSizeChart(true);
-              }}
             />
           ))}
         </div>

@@ -1,15 +1,12 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Ruler } from 'lucide-react';
 import { CATEGORIES, ProductCategory } from '../../data/merchProducts';
 import { useCatalog } from '../../context/CatalogContext';
 import { MerchProductCard } from './MerchProductCard';
-import { SizeChartPanel } from './SizeChartPanel';
 
 export const MerchCollection: React.FC = () => {
   const {products: MERCH_PRODUCTS} = useCatalog();
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory>('ALL');
-  const [showSizes, setShowSizes] = useState(false);
 
   const filteredProducts = selectedCategory === 'ALL'
     ? MERCH_PRODUCTS
@@ -71,23 +68,6 @@ export const MerchCollection: React.FC = () => {
               );
             })}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setShowSizes((v) => !v)}
-            aria-expanded={showSizes}
-            className="inline-flex max-w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#252321]/25 bg-white px-4 py-2 font-['Montserrat',sans-serif] text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#252321] shadow-2xs transition-colors hover:border-[#C9362B] hover:text-[#C9362B]"
-          >
-            <Ruler size={13} aria-hidden="true" />
-            <span className="sm:hidden">{showSizes ? 'Hide Size Chart' : 'T-Shirt Size Chart (XS–3XL)'}</span>
-            <span className="hidden sm:inline">{showSizes ? 'Hide T-Shirt Size Chart' : 'View T-Shirt Size Chart (Regular & Oversized · XS–3XL)'}</span>
-          </button>
-
-          {showSizes && (
-            <div className="w-full max-w-2xl pt-1">
-              <SizeChartPanel />
-            </div>
-          )}
         </div>
 
         {/* Product Grid */}
