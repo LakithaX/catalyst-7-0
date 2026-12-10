@@ -4,6 +4,7 @@ import { ArrowRight, ShoppingBag, ChevronDown } from 'lucide-react';
 import { Navbar } from './Navbar';
 import { SakuraPetals } from './SakuraPetals';
 import { CatalystMark } from './brand/CatalystMark';
+import { useCatalog } from '../context/CatalogContext';
 
 // Assets in public/assets/hero-section-assets/
 // NOTE: foreground-landscape is a .PNG in your folder (not .webp) – that was the broken image.
@@ -45,6 +46,7 @@ const aboveBrowserBar = (offset: string): React.CSSProperties => ({
 });
 
 export const JapaneseParallaxHero: React.FC = () => {
+  const { registrationLive } = useCatalog();
   const sunRef = useRef<HTMLDivElement>(null);
   const mountainsRef = useRef<HTMLDivElement>(null);
   const mistRef = useRef<HTMLDivElement>(null);
@@ -356,13 +358,15 @@ export const JapaneseParallaxHero: React.FC = () => {
           </div>
 
           <div className="pointer-events-auto flex items-center justify-center gap-2 sm:gap-3.5 mt-2.5 sm:mt-4">
-            <Link
-              to="/register"
-              className="group inline-flex items-center justify-center gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-[#B51E23] hover:bg-[#9E171C] text-white font-[family-name:var(--font-label)] text-[10px] sm:text-xs font-bold tracking-[0.16em] sm:tracking-[0.2em] uppercase shadow-[0_6px_22px_rgba(181,30,35,0.38)] hover:shadow-[0_10px_28px_rgba(181,30,35,0.5)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 cursor-pointer"
-            >
-              <span>REGISTER NOW</span>
-              <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
-            </Link>
+            {registrationLive && (
+              <Link
+                to="/register"
+                className="group inline-flex items-center justify-center gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-[#B51E23] hover:bg-[#9E171C] text-white font-[family-name:var(--font-label)] text-[10px] sm:text-xs font-bold tracking-[0.16em] sm:tracking-[0.2em] uppercase shadow-[0_6px_22px_rgba(181,30,35,0.38)] hover:shadow-[0_10px_28px_rgba(181,30,35,0.5)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 cursor-pointer"
+              >
+                <span>REGISTER NOW</span>
+                <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+              </Link>
+            )}
 
             <Link
               to="/merch"
