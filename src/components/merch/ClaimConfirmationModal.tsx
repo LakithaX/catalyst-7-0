@@ -21,6 +21,8 @@ import { requestOrderEmailResult, type OrderEmailOutcome } from '../../lib/order
 import { useMerch } from '../../context/MerchContext';
 import { inspectCartItemOptions } from '../../utils/cartOptions';
 import { CheckoutItemConfigurator } from './CheckoutItemConfigurator';
+// Fonts used by this component (see docs/fonts.md)
+import '@fontsource/noto-serif/400-italic.css';
 
 const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
 const MAX_PICK_BYTES = 12 * 1024 * 1024; // biggest file we will even try to read
@@ -801,7 +803,7 @@ export const ClaimConfirmationModal: React.FC = () => {
 
                 <h3 className="brush-heading mb-2 font-['Jansina','Bison',sans-serif] text-4xl uppercase tracking-wider text-[#252321]">THANK YOU</h3>
 
-                <p className="mb-4 font-['Droid_Serif',Georgia,serif] text-sm italic text-[#736B63]">
+                <p className="mb-4 font-['Noto_Serif',Georgia,serif] text-sm italic text-[#736B63]">
                   Thank you, <span className="font-semibold text-[#252321]">{name.trim()}</span>. We have your order and receipt. Your payment is awaiting verification, and we’ll email you another confirmation once your payment is verified.
                 </p>
 

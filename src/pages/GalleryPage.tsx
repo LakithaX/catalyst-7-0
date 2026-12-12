@@ -5,6 +5,10 @@ import { ArrowRight, ShoppingBag } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { scrollTopOrRestore } from '../utils/navState';
 import { useCatalog } from '../context/CatalogContext';
+// Fonts used by this component (see docs/fonts.md)
+import '@fontsource/noto-sans-jp/700.css';
+import '@fontsource/shippori-mincho/700.css';
+import '@fontsource/shippori-mincho/800.css';
 
 // Authentic Catalyst 7.0 seminar photographs
 const GALLERY_IMAGES = [

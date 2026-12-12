@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { DEFAULT_EARLY_BIRD_END } from '../../data/merchPacks';
+// Fonts used by this component (see docs/fonts.md)
+import '@fontsource/oswald/700.css';
+import '@fontsource/montserrat/800.css';
 
 export interface CountdownParts {
   days: number;
