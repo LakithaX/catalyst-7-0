@@ -11,6 +11,9 @@ interface CatalogContextValue {
   earlyBirdActive: boolean;
   earlyBirdEndsAt: string;
   earlyBirdLive: boolean;
+  registrationOpen: boolean;
+  registrationClosesAt: string | null;
+  registrationLive: boolean;
   loading: boolean;
   error: string;
   refresh: () => Promise<void>;
@@ -23,6 +26,9 @@ const CatalogContext = createContext<CatalogContextValue>({
   earlyBirdActive: EARLY_BIRD_ACTIVE,
   earlyBirdEndsAt: DEFAULT_EARLY_BIRD_END,
   earlyBirdLive: EARLY_BIRD_ACTIVE,
+  registrationOpen: true,
+  registrationClosesAt: null,
+  registrationLive: true,
   loading: true,
   error: '',
   refresh: async () => {},
@@ -88,6 +94,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [merchPacksActive, setMerchPacksActive] = useState(true);
   const [earlyBirdActive, setEarlyBirdActive] = useState<boolean>(EARLY_BIRD_ACTIVE);
   const [earlyBirdEndsAt, setEarlyBirdEndsAt] = useState<string>(DEFAULT_EARLY_BIRD_END);
+  const [registrationOpen, setRegistrationOpen] = useState<boolean>(true);
+  const [registrationClosesAt, setRegistrationClosesAt] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -99,6 +108,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       setMerchPacksActive(true);
       setEarlyBirdActive(EARLY_BIRD_ACTIVE);
       setEarlyBirdEndsAt(DEFAULT_EARLY_BIRD_END);
+      setRegistrationOpen(true);
+      setRegistrationClosesAt(null);
+      setNowMs(Date.now());
       setError('');
       setLoading(false);
       return;
@@ -123,6 +135,10 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       const ebEnds = data.early_bird_ends_at || DEFAULT_EARLY_BIRD_END;
       setEarlyBirdActive(ebActive);
       setEarlyBirdEndsAt(ebEnds);
+
+      setRegistrationOpen(data.registration_open ?? true);
+      setRegistrationClosesAt(data.registration_closes_at ?? null);
+      setNowMs(Date.now());
 
       const endMs = Date.parse(ebEnds);
       const ebLive = Boolean(ebActive) && (!Number.isFinite(endMs) || Date.now() < endMs);
@@ -212,6 +228,22 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const regCloseMs = registrationClosesAt ? Date.parse(registrationClosesAt) : NaN;
+  const registrationLive = Boolean(registrationOpen) && (!Number.isFinite(regCloseMs) || nowMs < regCloseMs);
+
+  useEffect(() => {
+    if (!registrationOpen || !Number.isFinite(regCloseMs)) return;
+    const remaining = regCloseMs - Date.now();
+    if (remaining <= 0) {
+      setNowMs(Date.now());
+      return;
+    }
+    // Schedule an exact flip when the registration deadline arrives (capped below 2^31-1 ms).
+    const delay = Math.min(remaining + 250, 2147483000);
+    const id = window.setTimeout(() => setNowMs(Date.now()), delay);
+    return () => window.clearTimeout(id);
+  }, [registrationOpen, regCloseMs]);
+
   const endMs = Date.parse(earlyBirdEndsAt);
   const earlyBirdLive = earlyBirdActive && (!Number.isFinite(endMs) || Date.now() < endMs);
 
@@ -224,6 +256,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         earlyBirdActive,
         earlyBirdEndsAt,
         earlyBirdLive,
+        registrationOpen,
+        registrationClosesAt,
+        registrationLive,
         loading,
         error,
         refresh,

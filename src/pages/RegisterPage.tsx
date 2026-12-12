@@ -7,6 +7,8 @@ import '../styles/samurai-registration.css';
 import { submitRegistration } from '../lib/booking';
 import { requestAcceptanceEmailResult, type RegistrationEmailOutcome } from '../lib/acceptance-email';
 import { errorMessage } from '../lib/supabase';
+import { useCatalog } from '../context/CatalogContext';
+import RegistrationClosed from '../components/RegistrationClosed';
 
 // ============================================================================
 // FORM CONTENT  (edit questions here. Everything else adapts automatically)
@@ -239,6 +241,14 @@ const PETALS = Array.from({ length: 14 }, (_, i) => ({
 // PAGE
 // ============================================================================
 export default function RegisterPage() {
+  const { registrationLive, loading } = useCatalog();
+  if (loading || !registrationLive) {
+    return <RegistrationClosed loading={loading} />;
+  }
+  return <RegisterForm />;
+}
+
+function RegisterForm() {
   const [started, setStarted] = useState(false);
   const [cur, setCur] = useState(0);
   const [formData, setFormData] = useState<Record<string, string>>({});

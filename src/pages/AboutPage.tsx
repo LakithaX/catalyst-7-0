@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, Compass, Award, Flame, Users } from 'lucide-r
 import { Navbar } from '../components/Navbar'
 import { TagMark } from '../components/brand/CatalystTag'
 import { SakuraPetals } from '../components/SakuraPetals'
+import { useCatalog } from '../context/CatalogContext'
 
 // ============================================================================
 // ABOUT PAGE (route: /about)
@@ -258,6 +259,7 @@ const Eyebrow = ({ kanji, label, light = false }: { kanji: string; label: string
 // PAGE
 // ============================================================================
 export default function AboutPage() {
+  const { registrationLive } = useCatalog()
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[#F8F3E9] font-sans text-[#252321] selection:bg-[#C9362B] selection:text-white">
       <Navbar />
@@ -342,13 +344,15 @@ export default function AboutPage() {
                 transition={{ duration: 0.7, delay: 0.38, ease: EASE }}
                 className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4 lg:justify-start"
               >
-                <Link
-                  to="/register"
-                  className="group inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#C9362B] px-8 text-xs font-bold uppercase tracking-[0.2em] text-white shadow-[0_8px_22px_rgba(201,54,43,0.35)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#A8261E] sm:text-sm"
-                >
-                  Register now
-                  <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-                </Link>
+                {registrationLive && (
+                  <Link
+                    to="/register"
+                    className="group inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#C9362B] px-8 text-xs font-bold uppercase tracking-[0.2em] text-white shadow-[0_8px_22px_rgba(201,54,43,0.35)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#A8261E] sm:text-sm"
+                  >
+                    Register now
+                    <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+                  </Link>
+                )}
                 <Link
                   to="/conference-team"
                   className="inline-flex min-h-[48px] items-center rounded-full border border-[#252321]/80 px-8 text-xs font-bold uppercase tracking-[0.2em] transition-colors duration-300 hover:bg-[#252321] hover:text-[#F8F3E9] sm:text-sm"
@@ -722,13 +726,15 @@ export default function AboutPage() {
               definition.
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-              <Link
-                to="/register"
-                className="group inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-[#FAF6EE] px-9 text-xs font-bold uppercase tracking-[0.2em] text-[#C9362B] shadow-[0_10px_26px_rgba(0,0,0,0.25)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white sm:text-sm"
-              >
-                Register for Catalyst 7.0
-                <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-              </Link>
+              {registrationLive && (
+                <Link
+                  to="/register"
+                  className="group inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-[#FAF6EE] px-9 text-xs font-bold uppercase tracking-[0.2em] text-[#C9362B] shadow-[0_10px_26px_rgba(0,0,0,0.25)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white sm:text-sm"
+                >
+                  Register for Catalyst 7.0
+                  <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+                </Link>
+              )}
               <Link
                 to="/merch"
                 className="inline-flex min-h-[52px] items-center rounded-full border border-white/80 px-8 text-xs font-bold uppercase tracking-[0.18em] transition-colors duration-300 hover:bg-white hover:text-[#C9362B] sm:text-sm"
