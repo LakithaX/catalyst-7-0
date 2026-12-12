@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CatalystMark } from "../brand/CatalystMark";
+import { useCatalog } from "../../context/CatalogContext";
 // Fonts used by this component (see docs/fonts.md)
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/700.css'; // bold buttons and "CATALYST 7.0" inherit the footer's Inter
@@ -118,8 +119,10 @@ const SakuraRule = ({ className = "" }: { className?: string }) => (
 const PETAL_X = [8, 22, 38, 56, 72, 88];
 
 export default function OutroFooter({ active = false }: { active?: boolean }) {
+  const { registrationLive } = useCatalog();
   const rootRef = useRef<HTMLElement>(null);
   const year = new Date().getFullYear();
+  const navItems = registrationLive ? NAV : NAV.filter((n) => n.to !== "/register");
 
   // This footer is part of Layout, which is in the main bundle. A static import of Yuji Boku would put its
   // ~120 @font-face rules in the CSS every route waits for (even /admin). Loading it when the footer mounts
@@ -203,13 +206,15 @@ export default function OutroFooter({ active = false }: { active?: boolean }) {
           </p>
 
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              to="/register"
-              className="inline-flex min-h-[48px] items-center rounded-full px-8 text-[13px] font-bold uppercase tracking-[0.18em] text-white shadow-[0_10px_24px_-10px_rgba(201,54,43,0.9)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#B51E23]"
-              style={{ background: RED }}
-            >
-              Register now
-            </Link>
+            {registrationLive && (
+              <Link
+                to="/register"
+                className="inline-flex min-h-[48px] items-center rounded-full px-8 text-[13px] font-bold uppercase tracking-[0.18em] text-white shadow-[0_10px_24px_-10px_rgba(201,54,43,0.9)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#B51E23]"
+                style={{ background: RED }}
+              >
+                Register now
+              </Link>
+            )}
             <Link
               to="/merch"
               className="inline-flex min-h-[48px] items-center rounded-full border-[1.5px] px-8 text-[13px] font-bold uppercase tracking-[0.18em] transition-colors duration-200 hover:bg-[#252321] hover:text-[#F8F3E9]"
@@ -241,7 +246,7 @@ export default function OutroFooter({ active = false }: { active?: boolean }) {
           <nav data-g="col" aria-label="Footer" className="md:border-x md:px-10" style={{ borderColor: "rgba(201,54,43,0.45)" }}>
             <h3 style={colTitle}>探索 · Explore</h3>
             <ul className="mx-auto mt-3 grid max-w-xs grid-cols-2 gap-x-6 md:mx-0">
-              {NAV.map((n) => (
+              {navItems.map((n) => (
                 <li key={n.label} data-g="navlink">
                   <Link to={n.to} className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#C9362B]" style={navLink}>{n.label}</Link>
                 </li>

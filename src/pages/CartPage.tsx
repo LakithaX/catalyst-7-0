@@ -13,6 +13,7 @@ import { MerchToast } from '../components/merch/MerchToast';
 import { useMerchMotion } from '../hooks/useMerchMotion';
 import { WaveDivider, Chars, Ill, SEIGAIHA, KANJI_FONT } from '../components/merch/MerchDecor';
 import { scrollTopOrRestore } from '../utils/navState';
+import { getPendingSelectionHint, inspectCartItemOptions } from '../utils/cartOptions';
 // Fonts used by this component (see docs/fonts.md)
 import '@fontsource/noto-sans-jp/400.css';
 import '@fontsource/noto-sans-jp/700.css';
@@ -206,7 +207,9 @@ export const CartPage: React.FC = () => {
               </div>
 
               <AnimatePresence initial={true}>
-                {cartItems.map((item, idx) => (
+                {cartItems.map((item, idx) => {
+                  const pendingHint = getPendingSelectionHint(inspectCartItemOptions(item, products));
+                  return (
                   <motion.div
                     key={item.cartId}
                     layout
@@ -252,6 +255,16 @@ export const CartPage: React.FC = () => {
                               SIZE: {item.size}
                             </span>
                           )}
+                          {item.customColor && (
+                            <span className="inline-block rounded border border-[#E5DDD0] bg-[#FAF6EE] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#252321]">
+                              {item.customColor}
+                            </span>
+                          )}
+                          {pendingHint && (
+                            <span className="inline-block rounded border border-[#C9362B]/25 bg-[#C9362B]/10 px-2 py-0.5 font-['Montserrat',sans-serif] text-[10px] font-bold text-[#B51E23]">
+                              {pendingHint}
+                            </span>
+                          )}
                           {item.priceDisplay && (
                             <span className="inline-block rounded border border-[#C9362B]/30 bg-[#C9362B]/10 px-2.5 py-0.5 font-['Jansina','Zen_Antique','Shippori_Mincho','Noto_Serif_JP',serif] text-xs font-black tracking-wider text-[#C9362B]">
                               {item.priceDisplay}
@@ -291,7 +304,8 @@ export const CartPage: React.FC = () => {
                       </button>
                     </div>
                   </motion.div>
-                ))}
+                  );
+                })}
               </AnimatePresence>
             </div>
 
@@ -431,7 +445,7 @@ export const CartPage: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => {
-                          const size = item.options?.sizes ? item.options.sizes[0] : undefined;
+                          const size = item.options?.sizes?.length === 1 ? item.options.sizes[0] : undefined;
                           addToCart(item, size, 1);
                         }}
                         className="cursor-pointer rounded-full bg-[#C9362B] p-2 text-xs text-white shadow-xs transition-all hover:scale-110 hover:bg-[#9E171C]"

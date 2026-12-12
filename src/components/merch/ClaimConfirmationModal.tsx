@@ -14,12 +14,13 @@ import {
   ArrowLeft,
   ArrowRight,
 } from 'lucide-react';
-import EmailSignIn, { useSession } from '../EmailSignIn';
-import { Link } from 'react-router-dom';
 import { useCatalog } from '../../context/CatalogContext';
 import { requireSupabase, errorMessage } from '../../lib/supabase';
 import { quoteOrder, placePreorder, type OrderQuote } from '../../lib/booking';
+import { requestOrderEmailResult, type OrderEmailOutcome } from '../../lib/order-email';
 import { useMerch } from '../../context/MerchContext';
+import { inspectCartItemOptions } from '../../utils/cartOptions';
+import { CheckoutItemConfigurator } from './CheckoutItemConfigurator';
 // Fonts used by this component (see docs/fonts.md)
 import '@fontsource/noto-serif/400-italic.css';
 
@@ -93,23 +94,22 @@ const Field = ({
 );
 
 export const ClaimConfirmationModal: React.FC = () => {
-  const { isClaimModalOpen, closeClaimModal, cartItems, clearCart } = useMerch();
+  const { isClaimModalOpen, closeClaimModal, cartItems, updateCartItemOptions, clearCart } = useMerch();
 
   const [step, setStep] = useState<Step>(1);
   const orderKey = useRef(crypto.randomUUID());
   const inFlight = useRef(false);
-  const {session} = useSession();
-  const {comingSoon} = useCatalog();
-  const [quote,setQuote] = useState<OrderQuote|null>(null);
-  const [delegateReady,setDelegateReady] = useState(false);
-  const [BANK,setBank] = useState({bank:'',accountName:'',accountNumber:'',branch:''});
+  const { comingSoon, products } = useCatalog();
+  const [quote, setQuote] = useState<OrderQuote | null>(null);
+  const [quoting, setQuoting] = useState(false);
+  const [BANK, setBank] = useState({ bank: '', accountName: '', accountNumber: '', branch: '' });
   const [reference, setReference] = useState('');
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [delegateId, setDelegateId] = useState('');
   const [errors, setErrors] = useState<Errors>({});
+  const [optionErrorsShown, setOptionErrorsShown] = useState(false);
 
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [receiptError, setReceiptError] = useState('');
@@ -120,33 +120,98 @@ export const ClaimConfirmationModal: React.FC = () => {
   const [submitError, setSubmitError] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [copied, setCopied] = useState('');
+  const [orderId, setOrderId] = useState('');
+  const [submittedEmail, setSubmittedEmail] = useState('');
+  const [emailState, setEmailState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [emailOutcome, setEmailOutcome] = useState<OrderEmailOutcome | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const dialogRef = useRef<HTMLDivElement>(null);
-  const totalLkr = quote ? quote.totalMinor / 100 : 0;
+  const orderSectionRef = useRef<HTMLDivElement>(null);
+  const cartFallbackTotal = cartItems.reduce((sum, item) => sum + (item.priceLkr ?? 0) * item.quantity, 0);
+  const totalLkr = quote ? quote.totalMinor / 100 : cartFallbackTotal;
   const totalQty = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const itemOptionStates = cartItems.map((item) => inspectCartItemOptions(item, products));
+  const allItemsConfigured = cartItems.length > 0 && itemOptionStates.every((state) => !state.needsConfiguration);
+
+  useEffect(() => {
+    if (allItemsConfigured) setOptionErrorsShown(false);
+  }, [allItemsConfigured]);
 
   useEffect(() => {
     if (!isClaimModalOpen || isSuccess) return;
-    let active=true;
-    setQuote(null);setDelegateReady(false);setSubmitError('');setName('');setEmail('');setPhone('');setDelegateId('');setStep(1);
-    async function prepare(){
+    let active = true;
+    setSubmitError('');
+    setOptionErrorsShown(false);
+    setStep(1);
+    async function loadBankAndProfile() {
       try {
-        const db=requireSupabase();
-        const bank=await db.from('shop_settings').select('bank_name,account_name,account_number,bank_branch').eq('id',true).single();
-        if(bank.error)throw bank.error;
-        if(active)setBank({bank:bank.data.bank_name,accountName:bank.data.account_name,accountNumber:bank.data.account_number,branch:bank.data.bank_branch});
-        if(!session || session.user.is_anonymous)return;
-        const linked=await db.rpc('link_registration_to_verified_email');
-        if(linked.error)throw linked.error;
-        const registration=await db.from('registrations').select('full_name,personal_email,phone,reference,status').eq('user_id',session.user.id).maybeSingle();
-        if(registration.error)throw registration.error;
-        if(!registration.data || !['pending','approved'].includes(registration.data.status))throw new Error('Complete an active Catalyst registration before pre-ordering.');
-        const current=await quoteOrder(cartItems);
-        if(active){setName(registration.data.full_name);setEmail(registration.data.personal_email);setPhone(registration.data.phone);setDelegateId(registration.data.reference);setDelegateReady(true);setQuote(current);}
-      }catch(e){if(active)setSubmitError(errorMessage(e));}
+        const db = requireSupabase();
+        const bank = await db.from('shop_settings').select('bank_name,account_name,account_number,bank_branch').eq('id', true).single();
+        if (bank.error) throw bank.error;
+        if (active) {
+          setBank({
+            bank: bank.data.bank_name,
+            accountName: bank.data.account_name,
+            accountNumber: bank.data.account_number,
+            branch: bank.data.bank_branch,
+          });
+        }
+        const {
+          data: { session: existingSession },
+        } = await db.auth.getSession();
+        if (!existingSession) return;
+        const registration = await db
+          .from('registrations')
+          .select('full_name,personal_email,phone,status')
+          .eq('user_id', existingSession.user.id)
+          .maybeSingle();
+        if (!registration.error && registration.data && ['pending', 'approved'].includes(registration.data.status) && active) {
+          setName((prev) => prev || registration.data!.full_name || '');
+          setEmail((prev) => prev || registration.data!.personal_email || '');
+          setPhone((prev) => prev || registration.data!.phone || '');
+        }
+      } catch (e) {
+        if (active) setSubmitError(errorMessage(e));
+      }
     }
-    void prepare();return()=>{active=false;};
-  },[isClaimModalOpen,session?.user.id,cartItems,isSuccess]);
+    void loadBankAndProfile();
+    return () => {
+      active = false;
+    };
+  }, [isClaimModalOpen, isSuccess]);
+
+  useEffect(() => {
+    if (!isClaimModalOpen || isSuccess || !cartItems.length || !allItemsConfigured) {
+      setQuote(null);
+      setQuoting(false);
+      return;
+    }
+    let active = true;
+    setQuote(null);
+    setQuoting(true);
+    setSubmitError('');
+    quoteOrder(cartItems)
+      .then((current) => {
+        if (active) setQuote(current);
+      })
+      .catch((e) => {
+        if (active) setSubmitError(errorMessage(e));
+      })
+      .finally(() => {
+        if (active) setQuoting(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isClaimModalOpen, cartItems, allItemsConfigured, isSuccess]);
 
   // free the preview image when it is replaced / removed / the modal unmounts
   useEffect(() => {
@@ -176,9 +241,12 @@ export const ClaimConfirmationModal: React.FC = () => {
         setName('');
         setEmail('');
         setPhone('');
-        setDelegateId('');
         setReceipt(null);
         orderKey.current=crypto.randomUUID();setReference('');
+        setOrderId('');
+        setSubmittedEmail('');
+        setEmailState('idle');
+        setEmailOutcome(null);
       }
       setErrors({});
       setSubmitError('');
@@ -215,11 +283,37 @@ export const ClaimConfirmationModal: React.FC = () => {
     return Object.keys(next).length === 0;
   };
 
-  const goToPayment = (e: React.FormEvent) => {
+  const goToPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cartItems.length === 0 || !quote || !delegateReady || !session || comingSoon) return;
-    if (!BANK.bank || !BANK.accountName || !BANK.accountNumber) {setSubmitError('Bank details have not been configured. Pre-orders will open once payment instructions are ready.');return;}
-    if (validateDetails()) setStep(2);
+    if (cartItems.length === 0 || comingSoon || quoting || submitting) return;
+    const detailsValid = validateDetails();
+    if (!allItemsConfigured) {
+      setOptionErrorsShown(true);
+    }
+    if (!detailsValid || !allItemsConfigured) {
+      if (detailsValid && !allItemsConfigured) {
+        orderSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      return;
+    }
+    if (!BANK.bank || !BANK.accountName || !BANK.accountNumber) {
+      setSubmitError('Bank details have not been configured. Pre-orders will open once payment instructions are ready.');
+      return;
+    }
+    if (!quote) {
+      setQuoting(true);
+      setSubmitError('');
+      try {
+        const current = await quoteOrder(cartItems);
+        setQuote(current);
+      } catch (err) {
+        setSubmitError(errorMessage(err));
+        return;
+      } finally {
+        setQuoting(false);
+      }
+    }
+    setStep(2);
   };
 
   // ---------------- step 2: receipt ----------------
@@ -296,14 +390,32 @@ export const ClaimConfirmationModal: React.FC = () => {
       setReceiptError('Please upload your payment receipt to place the order.');
       return;
     }
-    if(inFlight.current || !session || !quote || !delegateReady || comingSoon)return;
+    if(inFlight.current || !quote || comingSoon)return;
     inFlight.current=true;setSubmitting(true);setSubmitError('');
     try {
       const file=new File([receipt.blob],receipt.name,{type:receipt.type});
-      const result=await placePreorder(orderKey.current,quote,file);
+      const result=await placePreorder(orderKey.current,quote,file,{name,email,phone});
+      setOrderId(result.id);
+      setSubmittedEmail(email.trim());
+      setEmailState('sending');
+      setEmailOutcome(null);
+      void result.emailPromise.then((outcome) => {
+        if (!mountedRef.current) return;
+        setEmailOutcome(outcome);
+        setEmailState('done');
+      });
       setReference(result.reference);setIsSuccess(true);clearCart();
     } catch(error){setSubmitError(errorMessage(error));}
     finally{inFlight.current=false;setSubmitting(false);}
+  };
+
+  const retryOrderConfirmation = async () => {
+    if (!orderId || emailState === 'sending') return;
+    setEmailState('sending');
+    const outcome = await requestOrderEmailResult(orderId, 'received');
+    if (!mountedRef.current) return;
+    setEmailOutcome(outcome);
+    setEmailState('done');
   };
 
   const steps: { n: Step; label: string }[] = [
@@ -334,7 +446,7 @@ export const ClaimConfirmationModal: React.FC = () => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 max-h-[92vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[#E5DDD0] bg-[#FAF6EE] p-5 text-[#252321] shadow-2xl sm:p-8"
+            className="relative z-10 max-h-[90dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl border border-[#E5DDD0] bg-[#FAF6EE] p-5 text-[#252321] shadow-2xl sm:p-8"
           >
             {/* Corner Decorative Seal */}
             <div className="pointer-events-none absolute right-0 top-0 h-32 w-32 bg-gradient-to-bl from-[#C9362B]/10 to-transparent" />
@@ -356,7 +468,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                   <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-[0.25em] text-[#C9362B]">CHECKOUT</span>
                 </div>
 
-                <h3 className="brush-heading mb-4 font-['Jansina','Bison',sans-serif] text-3xl uppercase tracking-wider text-[#252321] sm:text-4xl">
+                <h3 className="brush-heading mb-4 pr-10 font-['Jansina','Bison',sans-serif] text-3xl uppercase tracking-wider text-[#252321] sm:text-4xl">
                   {step === 1 ? 'YOUR DETAILS' : 'PAY & UPLOAD'}
                 </h3>
 
@@ -397,8 +509,6 @@ export const ClaimConfirmationModal: React.FC = () => {
                   </div>
                 ) : step === 1 ? (<>
                   {/* ======================= STEP 1 ======================= */}
-                  <EmailSignIn />
-                  {!delegateReady && session && !session.user.is_anonymous && <p className="mb-4 text-sm text-[#9e2722]">An active registration is required. <Link to="/register" onClick={handleClose} className="underline">Register for Catalyst</Link></p>}
                   {submitError && <p role="alert" className="mb-4 text-sm text-[#9e2722]">{submitError}</p>}
                   <form onSubmit={goToPayment} noValidate className="space-y-4">
                     <Field id="co-name" label="Full name" error={errors.name}>
@@ -408,7 +518,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                         autoComplete="name"
                         autoFocus
                         placeholder="e.g. Kasun Perera"
-                        readOnly value={name}
+                        value={name}
                         onChange={(e) => setName(e.target.value)}
                         aria-invalid={!!errors.name}
                         aria-describedby={errors.name ? 'co-name-error' : undefined}
@@ -416,14 +526,14 @@ export const ClaimConfirmationModal: React.FC = () => {
                       />
                     </Field>
 
-                    <Field id="co-email" label="Email" error={errors.email} hint="Email from your verified registration.">
+                    <Field id="co-email" label="Email" error={errors.email} hint="We’ll send your order confirmation and payment updates here.">
                       <input
                         id="co-email"
                         type="email"
                         inputMode="email"
                         autoComplete="email"
                         placeholder="you@example.com"
-                        readOnly value={email}
+                        value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         aria-invalid={!!errors.email}
                         aria-describedby={errors.email ? 'co-email-error' : 'co-email-hint'}
@@ -438,7 +548,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                         inputMode="tel"
                         autoComplete="tel"
                         placeholder="077 123 4567"
-                        readOnly value={phone}
+                        value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         aria-invalid={!!errors.phone}
                         aria-describedby={errors.phone ? 'co-phone-error' : 'co-phone-hint'}
@@ -446,36 +556,27 @@ export const ClaimConfirmationModal: React.FC = () => {
                       />
                     </Field>
 
-                    <Field id="co-delegate" label="Delegate reference" hint="Linked automatically to your verified registration.">
-                      <input
-                        id="co-delegate"
-                        type="text"
-                        autoComplete="off"
-                        placeholder="e.g. SLIIT-DEL-2026"
-                        readOnly value={delegateId}
-                        onChange={(e) => setDelegateId(e.target.value)}
-                        aria-describedby="co-delegate-hint"
-                        className={`${inputBase} border-[#E5DDD0] focus:border-[#C9362B]`}
-                      />
-                    </Field>
-
-                    {/* compact order summary */}
-                    <div className="rounded-xl border border-[#E5DDD0] bg-white/80 p-3">
-                      <p className="mb-2 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#736B63]">
-                        Your order · {totalQty} {totalQty === 1 ? 'item' : 'items'}
-                      </p>
-                      <ul className="max-h-36 space-y-2 overflow-y-auto pr-1">
-                        {cartItems.map((item) => (
-                          <li key={item.cartId} className="flex items-center gap-3 text-xs">
-                            <img src={item.image} alt="" className="h-9 w-9 shrink-0 rounded-lg border border-[#E5DDD0] bg-[#F8F3E9] object-contain p-1" />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate font-['Jansina','Bison',sans-serif] text-sm font-bold tracking-wide">{item.name}</span>
-                              <span className="block truncate text-[10px] font-semibold uppercase tracking-wider text-[#C9362B]">
-                                {item.variant} {item.size ? `· SIZE ${item.size}` : ''}
-                              </span>
-                            </span>
-                            <span className="font-mono text-[#736B63]">×{item.quantity}</span>
-                          </li>
+                    {/* order summary & fit/size/colour selection */}
+                    <div ref={orderSectionRef} className="rounded-xl border border-[#E5DDD0] bg-white/80 p-3">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <p className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-widest text-[#736B63]">
+                          Your order · {totalQty} {totalQty === 1 ? 'item' : 'items'}
+                        </p>
+                        {!allItemsConfigured && (
+                          <span className="font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-wider text-[#B51E23]">
+                            Select options below
+                          </span>
+                        )}
+                      </div>
+                      <ul className="space-y-2.5">
+                        {cartItems.map((item, idx) => (
+                          <CheckoutItemConfigurator
+                            key={`${item.productId}-${idx}`}
+                            item={item}
+                            optionState={itemOptionStates[idx]}
+                            showErrors={optionErrorsShown}
+                            onUpdateOptions={updateCartItemOptions}
+                          />
                         ))}
                       </ul>
                       <div className="mt-3 flex items-center justify-between border-t border-[#252321]/10 pt-2">
@@ -494,11 +595,20 @@ export const ClaimConfirmationModal: React.FC = () => {
                       </button>
                       <button
                         type="submit"
-                        disabled={!quote || !delegateReady || !session || submitting}
-                        className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C9362B] px-4 py-3 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-widest text-white shadow-[0_4px_16px_rgba(201,54,43,0.3)] transition-all hover:bg-[#9E171C]"
+                        disabled={submitting || quoting}
+                        className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C9362B] px-4 py-3 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-widest text-white shadow-[0_4px_16px_rgba(201,54,43,0.3)] transition-all hover:bg-[#9E171C] disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        <span>Continue</span>
-                        <ArrowRight size={14} />
+                        {quoting ? (
+                          <>
+                            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                            <span>Checking…</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Continue</span>
+                            <ArrowRight size={14} />
+                          </>
+                        )}
                       </button>
                     </div>
                   </form>
@@ -522,9 +632,9 @@ export const ClaimConfirmationModal: React.FC = () => {
                           ['Branch', BANK.branch],
                         ].map(([k, v]) => (
                           <div key={k} className="flex items-center justify-between gap-3">
-                            <dt className="text-xs text-[#736B63]">{k}</dt>
-                            <dd className="flex items-center gap-2 font-semibold">
-                              <span className={k === 'Account no.' ? 'font-mono tracking-wider' : ''}>{v}</span>
+                            <dt className="shrink-0 text-xs text-[#736B63]">{k}</dt>
+                            <dd className="flex min-w-0 items-center justify-end gap-2 text-right font-semibold">
+                              <span className={k === 'Account no.' ? 'font-mono tracking-wider break-all' : 'break-words'}>{v}</span>
                               {k === 'Account no.' && (
                                 <button
                                   type="button"
@@ -542,7 +652,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                       <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-[#F8F3E9] px-3 py-2.5">
                         <div className="min-w-0">
                           <p className="text-[10px] uppercase tracking-widest text-[#736B63]">Use this as the payment reference</p>
-                          <p className="font-mono text-sm font-bold tracking-wider text-[#C9362B]">{reference || `CAT7-PAY-${orderKey.current.toUpperCase()}`}</p>
+                          <p className="break-all font-mono text-sm font-bold tracking-wider text-[#C9362B]">{reference || `CAT7-PAY-${orderKey.current.toUpperCase()}`}</p>
                         </div>
                         <button
                           type="button"
@@ -650,7 +760,10 @@ export const ClaimConfirmationModal: React.FC = () => {
                     <div className="flex gap-3 pt-1">
                       <button
                         type="button"
-                        onClick={() => setStep(1)}
+                        onClick={() => {
+                          setSubmitError('');
+                          setStep(1);
+                        }}
                         disabled={submitting}
                         className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E5DDD0] bg-white px-4 py-3 font-['Montserrat',sans-serif] text-xs font-semibold uppercase tracking-widest text-[#736B63] transition-colors hover:border-[#252321]/30 hover:text-[#252321] disabled:opacity-50"
                       >
@@ -660,7 +773,7 @@ export const ClaimConfirmationModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={submitOrder}
-                        disabled={submitting || processing || !quote || !delegateReady || !session || comingSoon}
+                        disabled={submitting || processing || !quote || comingSoon}
                         className="flex flex-[1.4] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C9362B] px-4 py-3 font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-widest text-white shadow-[0_4px_16px_rgba(201,54,43,0.3)] transition-all hover:bg-[#9E171C] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {submitting ? (
@@ -690,10 +803,35 @@ export const ClaimConfirmationModal: React.FC = () => {
 
                 <h3 className="brush-heading mb-2 font-['Jansina','Bison',sans-serif] text-4xl uppercase tracking-wider text-[#252321]">THANK YOU</h3>
 
-                <p className="mb-6 font-['Noto_Serif',Georgia,serif] text-sm italic text-[#736B63]">
-                  Thank you, <span className="font-semibold text-[#252321]">{name.trim()}</span>. We have your order and receipt. Your payment is awaiting verification. We’ll send an order receipt to
-                  <span className="font-semibold text-[#252321]"> {email.trim()}</span>, followed by a confirmation after our team verifies your payment.
+                <p className="mb-4 font-['Noto_Serif',Georgia,serif] text-sm italic text-[#736B63]">
+                  Thank you, <span className="font-semibold text-[#252321]">{name.trim()}</span>. We have your order and receipt. Your payment is awaiting verification, and we’ll email you another confirmation once your payment is verified.
                 </p>
+
+                <div role="status" className="mb-5 rounded-xl border border-[#E5DDD0] bg-[#F8F3E9]/70 px-4 py-3 text-xs text-[#252321]">
+                  {emailState === 'sending' ? (
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 size={13} className="animate-spin text-[#C9362B]" aria-hidden="true" />
+                      Sending order receipt email to <span className="font-semibold">{submittedEmail || email.trim()}</span>…
+                    </span>
+                  ) : emailOutcome?.status === 'sent' ? (
+                    <span>
+                      Order receipt email sent to <span className="font-semibold">{submittedEmail || email.trim()}</span>. Check Spam or Promotions if it doesn’t appear.
+                    </span>
+                  ) : (
+                    <div className="space-y-2">
+                      <p>{emailOutcome?.message || `Order receipt queued for ${submittedEmail || email.trim()}.`}</p>
+                      {emailOutcome?.canRetry && orderId && (
+                        <button
+                          type="button"
+                          onClick={() => void retryOrderConfirmation()}
+                          className="cursor-pointer rounded-full border border-[#C9362B] px-3.5 py-1 font-['Montserrat',sans-serif] text-[10px] font-bold uppercase tracking-wider text-[#C9362B] transition-colors hover:bg-[#C9362B]/5"
+                        >
+                          Retry receipt email
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
 
                 <div className="mb-6 rounded-xl border border-[#E5DDD0] bg-white p-5 text-left shadow-xs">
                   <div className="mb-3 flex items-center justify-between border-b border-[#252321]/10 pb-3">
@@ -704,10 +842,9 @@ export const ClaimConfirmationModal: React.FC = () => {
                     <div className="rounded-lg border border-[#E5DDD0] bg-[#F8F3E9] p-2">
                       <QrCode className="h-12 w-12 text-[#252321]" />
                     </div>
-                    <div className="space-y-1 text-xs text-[#736B63]">
-                      <p className="font-semibold text-[#252321]">SLIIT Main Auditorium</p>
-                      <p>Keep this reference handy. We’ll share pickup arrangements separately after confirmation.</p>
-                    </div>
+                    <p className="text-xs leading-relaxed text-[#736B63]">
+                      Keep this reference handy. We’ll share pickup arrangements separately after confirmation.
+                    </p>
                   </div>
                 </div>
 

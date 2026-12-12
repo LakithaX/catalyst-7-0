@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { renderAcceptanceEmail } from './acceptance-email';
+import { logEmailFailure, renderAcceptanceEmail } from './acceptance-email.js';
 
 export type AcceptanceJob = { registration_id: string; recipient: string; full_name: string; reference: string; claim_token: string };
 type Mail = { to: string; subject: string; html: string; text: string; messageId: string };
@@ -18,6 +18,7 @@ export async function canRequestRegistrationEmail(db: SupabaseClient, userId: st
 export function safeToRetry(error: unknown) {
   const e = error as { code?: string; command?: string; responseCode?: number };
   return e?.code === 'EAUTH' || e?.code === 'ECONNECTION' ||
+    (e?.command !== 'DATA' && ['EDNS', 'ENOTFOUND', 'ECONNREFUSED'].includes(e?.code || '')) ||
     ['CONN', 'EHLO', 'HELO', 'STARTTLS', 'AUTH', 'MAIL FROM', 'RCPT TO'].includes(e?.command || '') ||
     (typeof e?.responseCode === 'number' && e.responseCode >= 400 && e.responseCode < 600);
 }
@@ -36,10 +37,14 @@ export async function sendAcceptanceEmail(db: SupabaseClient, id: string, send: 
     if (result.accepted.length) { status = 'sent'; messageId = result.messageId; }
     else status = 'failed';
   } catch (error) {
+    logEmailFailure('sendAcceptanceEmail:smtp', error);
     status = safeToRetry(error) ? 'failed' : 'uncertain';
   }
   const finished = await db.rpc('finish_acceptance_email', { p_id: id, p_token: job.claim_token, p_status: status, p_message_id: messageId });
   // Once SMTP may have accepted the message, never claim that retrying is safe.
-  if (finished.error || !finished.data) return { status: 'uncertain' as const };
+  if (finished.error || !finished.data) {
+    if (finished.error) logEmailFailure('sendAcceptanceEmail:finish', finished.error);
+    return { status: 'uncertain' as const };
+  }
   return { status };
 }

@@ -15,8 +15,8 @@ const HERO_SLIDES = [
     tagline: 'WEAR THE MOVEMENT',
     description: 'Premium merch from Catalyst 7.0, crafted for dreamers, creators and change-makers.',
     productName: 'DELEGATE TEE',
-    productVariant: 'OBSIDIAN BLACK · BUSHIDO EDITION',
-    image: '/assets/catalyst-merch/del-black-front.webp',
+    productVariant: 'CRIMSON DUSK · BUSHIDO EDITION',
+    image: '/assets/catalyst-merch/del-black-back.webp',
     badge: '公式商品',
   },
   {
@@ -26,8 +26,8 @@ const HERO_SLIDES = [
     tagline: 'PURITY IN PURPOSE',
     description: 'Minimalist off-white edition tailored in luxury heavyweight slub cotton with subtle gold foil accents.',
     productName: 'DELEGATE TEE',
-    productVariant: 'PURE IVORY · LIMITED SERIES',
-    image: '/assets/catalyst-merch/del-white-front.webp',
+    productVariant: 'CRIMSON DAWN · LIMITED SERIES',
+    image: '/assets/catalyst-merch/del-white-back.webp',
     badge: '限定品',
   },
   {
@@ -226,13 +226,13 @@ export const MerchHero: React.FC = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const shouldReduceMotion = useReducedMotion();
 
-  // Auto-advance slides every 5.5s
+  // Auto-advance slides every 5.5s, resetting countdown when user selects a slide
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 5500);
     return () => clearInterval(timer);
-  }, []);
+  }, [currentSlide]);
 
   const slide = HERO_SLIDES[currentSlide];
 
@@ -245,17 +245,17 @@ export const MerchHero: React.FC = () => {
 
   return (
     <section
-      className="relative w-full min-h-[90vh] lg:min-h-[92vh] flex flex-col justify-center overflow-hidden bg-[#F8F3E9] py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-12 select-none border-b border-[#252321]/10"
+      className="relative w-full min-h-[calc(100svh-4rem)] lg:min-h-[92vh] flex flex-col justify-center overflow-hidden bg-[#F8F3E9] pt-8 pb-10 sm:py-14 lg:py-20 px-4 sm:px-6 lg:px-12 select-none border-b border-[#252321]/10"
       aria-label="Catalyst 7.0 Official Merch Hero"
     >
       {/* ── Background Layer 2: Floating Sakura Petals Drifting ── */}
       <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden="true">
         {[
-          { top: '18%', left: '26%', size: 'w-3 h-auto', dur: '8s', delay: '0s', rot: '15deg' },
-          { top: '28%', left: '55%', size: 'w-2.5 h-auto', dur: '7.5s', delay: '1.2s', rot: '-25deg' },
-          { top: '65%', left: '16%', size: 'w-3 h-auto', dur: '9s', delay: '2.5s', rot: '40deg' },
-          { top: '48%', left: '88%', size: 'w-2.5 h-auto', dur: '8.2s', delay: '3.8s', rot: '-10deg' },
-          { top: '72%', left: '60%', size: 'w-3 h-auto', dur: '7.8s', delay: '1.8s', rot: '20deg' },
+          { top: '12%', left: '44%', size: 'w-3 h-auto', dur: '8s', delay: '0s', rot: '15deg' },
+          { top: '26%', left: '54%', size: 'w-2.5 h-auto', dur: '7.5s', delay: '1.2s', rot: '-25deg' },
+          { top: '82%', left: '10%', size: 'w-3 h-auto', dur: '9s', delay: '2.5s', rot: '40deg' },
+          { top: '48%', left: '90%', size: 'w-2.5 h-auto', dur: '8.2s', delay: '3.8s', rot: '-10deg' },
+          { top: '76%', left: '58%', size: 'w-3 h-auto', dur: '7.8s', delay: '1.8s', rot: '20deg' },
         ].map((pet, idx) => (
           <div
             key={idx}
@@ -277,11 +277,11 @@ export const MerchHero: React.FC = () => {
       <JapaneseSumiLandscape />
 
       {/* ── Main Content Container ── */}
-      <div className="relative z-20 max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center my-auto">
+      <div className="relative z-20 max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-8 items-center my-auto">
         {/* ── Left Column: Editorial Typography & CTAs (Exact Reference Match) ── */}
-        <div className="lg:col-span-6 flex flex-col items-start text-left z-20 pt-6 sm:pt-0 relative">
+        <div className="lg:col-span-6 flex flex-col items-start text-left z-20 pt-2 sm:pt-0 relative">
           {/* Traditional Fan Watermark */}
-          <div className="absolute -top-10 -left-8 w-40 sm:w-52 h-auto opacity-[0.06] pointer-events-none select-none z-0">
+          <div className="absolute -top-6 -left-4 sm:-top-10 sm:-left-8 w-32 sm:w-52 h-auto opacity-[0.06] pointer-events-none select-none z-0">
             <img
               src="/assets/illustrations/jakeloris-fan-7039967.webp"
               alt=""
@@ -294,7 +294,7 @@ export const MerchHero: React.FC = () => {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="inline-flex items-center px-3.5 py-1 rounded-md border border-[#C9362B] bg-[#C9362B]/5 mb-5 sm:mb-6 shadow-xs"
+            className="inline-flex items-center px-3.5 py-1 rounded-md border border-[#C9362B] bg-[#C9362B]/5 mb-3.5 sm:mb-6 shadow-xs"
           >
             <span className="font-['Noto_Sans_JP',sans-serif] text-xs sm:text-sm font-bold tracking-[0.2em] text-[#C9362B]">
               {slide.badge}
@@ -308,17 +308,20 @@ export const MerchHero: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
           >
-            <h1 className="font-serif text-[clamp(2.9rem,6.8vw,5.6rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.01em] text-[#252321] mb-4 sm:mb-5">
-              <span>{slide.name}</span>
-              <br />
-              <span className="text-[#C9362B] italic drop-shadow-[0_2px_12px_rgba(201,54,43,0.15)]">
+            <h1 className="flex flex-col items-start mb-3.5 sm:mb-5">
+              <img
+                src="/assets/catalyst_7_logo.png"
+                alt={slide.name}
+                className="w-[200px] sm:w-[300px] lg:w-[380px] h-auto object-contain -ml-1.5 sm:-ml-2 mb-1 sm:mb-2 select-none"
+              />
+              <span className="font-serif text-[clamp(2.35rem,6.8vw,5.4rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.01em] text-[#C9362B] italic drop-shadow-[0_2px_12px_rgba(201,54,43,0.15)]">
                 {slide.titleSuffix}
               </span>
             </h1>
           </motion.div>
 
           {/* Horizontal Accent Line */}
-          <div className="w-24 h-[1.5px] bg-[#252321]/20 my-2 sm:my-3" />
+          <div className="w-20 sm:w-24 h-[1.5px] bg-[#252321]/20 my-1.5 sm:my-3" />
 
           {/* Subtitle: WEAR THE MOVEMENT */}
           <motion.div
@@ -327,7 +330,7 @@ export const MerchHero: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
-            <h2 className="font-['Montserrat',sans-serif] text-xs sm:text-sm font-extrabold tracking-[0.25em] uppercase text-[#252321] mt-2 mb-3">
+            <h2 className="font-['Montserrat',sans-serif] text-xs sm:text-sm font-extrabold tracking-[0.25em] uppercase text-[#252321] mt-2 mb-2.5 sm:mb-3">
               {slide.tagline}
             </h2>
           </motion.div>
@@ -338,7 +341,7 @@ export const MerchHero: React.FC = () => {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="font-sans text-sm sm:text-base text-[#4A4540] max-w-md leading-relaxed mb-7 sm:mb-9"
+            className="font-sans text-sm sm:text-base text-[#4A4540] max-w-md leading-relaxed mb-5 sm:mb-9"
           >
             {slide.description}
           </motion.p>
@@ -348,10 +351,11 @@ export const MerchHero: React.FC = () => {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full sm:w-auto"
           >
             <button
               onClick={scrollToCollection}
-              className="inline-flex items-center gap-3 px-8 sm:px-9 py-3.5 sm:py-4 rounded-xl bg-[#B51E23] hover:bg-[#9E171C] text-white font-['Montserrat',sans-serif] text-xs sm:text-sm font-bold tracking-[0.2em] uppercase shadow-[0_8px_24px_rgba(181,30,35,0.35)] hover:shadow-[0_12px_32px_rgba(181,30,35,0.48)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 cursor-pointer group"
+              className="inline-flex w-full sm:w-auto justify-center items-center gap-3 px-7 sm:px-9 py-3.5 sm:py-4 rounded-xl bg-[#B51E23] hover:bg-[#9E171C] text-white font-['Montserrat',sans-serif] text-xs sm:text-sm font-bold tracking-[0.2em] uppercase shadow-[0_8px_24px_rgba(181,30,35,0.35)] hover:shadow-[0_12px_32px_rgba(181,30,35,0.48)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 cursor-pointer group"
             >
               <span>EXPLORE MERCH</span>
               <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
@@ -360,10 +364,10 @@ export const MerchHero: React.FC = () => {
         </div>
 
         {/* ── Right Column: Red Enso Brushstroke & Floating Cutout (Exact Reference Match) ── */}
-        <div className="lg:col-span-6 relative flex items-center justify-center min-h-[380px] sm:min-h-[460px] lg:min-h-[520px]">
+        <div className="lg:col-span-6 relative flex items-center justify-center min-h-[290px] sm:min-h-[430px] lg:min-h-[520px]">
           {/* Authentic Calligraphy Red Enso Brushstroke Arc */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-10">
-            <RedEnsoBrushCircle className="w-[320px] sm:w-[460px] md:w-[520px] lg:w-[560px] h-auto drop-shadow-[0_8px_24px_rgba(201,54,43,0.18)]" />
+            <RedEnsoBrushCircle className="w-[265px] sm:w-[440px] md:w-[500px] lg:w-[560px] h-auto drop-shadow-[0_8px_24px_rgba(201,54,43,0.18)]" />
           </div>
 
           {/* Drifting Petals around product */}
@@ -388,7 +392,7 @@ export const MerchHero: React.FC = () => {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.9, y: -20 }}
                 transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                className="relative max-w-[310px] sm:max-w-[420px] md:max-w-[460px] lg:max-w-[480px] h-auto flex items-center justify-center"
+                className="relative max-w-[235px] sm:max-w-[400px] md:max-w-[440px] lg:max-w-[480px] h-auto flex items-center justify-center"
               >
                 <motion.img
                   src={slide.image}

@@ -45,5 +45,12 @@ try{
  assert.deepEqual(modes,['back','front']);
  console.log('PASS: front/back office toggle selection and accessible pressed state.');
 
+ const {default:AdminMerch}=await server.ssrLoadModule('/src/components/AdminMerch.tsx');
+ const merchHtml=renderToString(React.createElement(MemoryRouter,null,React.createElement(AdminMerch,{readOnly:false})));
+ assert.match(merchHtml,/Merchandise shop is open/);
+ assert.match(merchHtml,/Merch Packs section is live/);
+ assert.equal((merchHtml.match(/class="admin-shop-switch on"/g)||[]).length,3);
+ assert.equal((merchHtml.match(/role="switch"[^>]*aria-checked="true"/g)||[]).length,3);
+ console.log('PASS: AdminMerch switches reflect active state consistently across all three toggles.');
 
 }finally{await server.close();}

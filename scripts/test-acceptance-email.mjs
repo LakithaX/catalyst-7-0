@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { renderAcceptanceEmail } from '../lib/acceptance-email.ts';
+import { loadAcceptanceTemplate, renderAcceptanceEmail, resolveEmailOrigin } from '../lib/acceptance-email.ts';
 import { canRequestRegistrationEmail, sendAcceptanceEmail } from '../lib/send-acceptance-email.ts';
 import handler, { createAcceptanceHandler } from '../api/registration-acceptance.ts';
 
@@ -92,6 +92,21 @@ try {
   const invalidSession = createAcceptanceHandler(() => ({ auth: { async getUser() { return { data: { user: null }, error: new Error('expired') }; } } }));
   await invalidSession({ method: 'POST', headers: { authorization: 'Bearer expired' } }, response);
   assert.equal(responseCode, 401);
+  assert.equal(resolveEmailOrigin({ EMAIL_SITE_URL: 'https://catalyst-7-0.vercel.app/register' }), 'https://catalyst-7-0.vercel.app');
+  assert.equal(resolveEmailOrigin({ EMAIL_SITE_URL: 'catalyst-7-0.vercel.app' }), 'https://catalyst-7-0.vercel.app');
+  assert.equal(resolveEmailOrigin({ EMAIL_SITE_URL: 'http://localhost:3000' }), null);
+  assert.equal(resolveEmailOrigin({ VERCEL_PROJECT_PRODUCTION_URL: 'catalyst-7-0.vercel.app' }), 'https://catalyst-7-0.vercel.app');
+  assert.ok(loadAcceptanceTemplate().includes('{{ full_name }}'));
+  process.env.GMAIL_USER = 'catalyst@example.test';
+  process.env.GMAIL_APP_PASSWORD = 'abcd efgh ijkl mnop';
+  process.env.EMAIL_SITE_URL = 'http://localhost:3000';
+  const originCheckHandler = createAcceptanceHandler(() => ({
+    ...accessDb('admin', true, 'other-id'),
+    auth: { async getUser() { return { data: { user: { id: 'admin-id' } }, error: null }; } },
+  }));
+  await originCheckHandler({ method: 'POST', headers: { authorization: 'Bearer test-session' }, body: { registrationId: '10000000-0000-4000-8000-000000000001' } }, response);
+  assert.equal(responseCode, 503);
+  assert.match(responseBody.error, /EMAIL_SITE_URL/);
 } finally {
   for (const key of Object.keys(process.env)) if (!(key in savedEnv)) delete process.env[key];
   Object.assign(process.env, savedEnv);

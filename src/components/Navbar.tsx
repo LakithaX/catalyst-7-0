@@ -15,7 +15,7 @@ export interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ isHero = false, className = '' }) => {
-  const {products: MERCH_PRODUCTS, comingSoon} = useCatalog();
+  const { products: MERCH_PRODUCTS, comingSoon, registrationLive } = useCatalog();
   const [merchOpen, setMerchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
@@ -164,14 +164,14 @@ export const Navbar: React.FC<NavbarProps> = ({ isHero = false, className = '' }
     </button>
   );
 
-  const registerButton = (
+  const registerButton = registrationLive ? (
     <Link
       to="/register"
       className="transition-all duration-200 cursor-pointer whitespace-nowrap bg-[#B51E23] hover:bg-[#9E171C] text-white rounded-full px-4 py-2 text-xs sm:text-sm font-bold tracking-wider shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-100 flex items-center justify-center font-['Bison',sans-serif] uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B51E23] focus-visible:ring-offset-2"
     >
       REGISTER
     </Link>
-  );
+  ) : null;
 
   const logoPill = (
     <Link
@@ -627,13 +627,15 @@ export const Navbar: React.FC<NavbarProps> = ({ isHero = false, className = '' }
 
             {/* Bottom Register CTA in mobile drawer */}
             <div className="pt-6 border-t border-[#252321]/10 flex flex-col gap-3">
-              <Link
-                to="/register"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full py-3.5 px-6 rounded-full bg-[#B51E23] hover:bg-[#9E171C] text-white text-center font-['Bison',sans-serif] text-xl font-bold tracking-widest uppercase shadow-md active:scale-[0.99] transition-all"
-              >
-                REGISTER NOW
-              </Link>
+              {registrationLive && (
+                <Link
+                  to="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full py-3.5 px-6 rounded-full bg-[#B51E23] hover:bg-[#9E171C] text-white text-center font-['Bison',sans-serif] text-xl font-bold tracking-widest uppercase shadow-md active:scale-[0.99] transition-all"
+                >
+                  REGISTER NOW
+                </Link>
+              )}
               <p className="text-center font-['Montserrat',sans-serif] text-[10px] text-[#736B63] uppercase tracking-wider font-semibold">
                 Catalyst 7.0 &middot; AIESEC in SLIIT
               </p>

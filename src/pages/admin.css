@@ -216,3 +216,221 @@ body:has(.admin-root){overscroll-behavior-y:none}
 .admin-order-emails{margin-top:18px;padding-top:14px;border-top:1px solid #e3d5c2}.admin-detail-panel .admin-email-send:disabled{background:#ecebea;color:#777;border-color:#d5d3d0;opacity:1;cursor:not-allowed}
 
 .admin-logout-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 12px;border:1px solid #dfd1bd;border-radius:10px;background:#fffaf1;color:#6e625e;white-space:nowrap;font-size:12px}@media(max-width:480px){.admin-header-actions{gap:6px;flex-wrap:wrap;justify-content:flex-end}.admin-logout-button{padding:8px;font-size:11px}}
+
+.admin-merch-image-upload{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap}.admin-merch-image-upload img{width:180px;height:180px;object-fit:contain;border-radius:12px;background:#fff;border:1px solid #dfd1bd}.admin-merch-image-upload label{flex:1;min-width:200px}.admin-merch-image-upload small{display:block;margin-top:8px;line-height:1.6}
+
+/* Keep Admin -> Merchandise cards, controls, inputs, and buttons inside the viewport at every width. */
+.admin-root .admin-merch,
+.admin-root .admin-shop-control,
+.admin-root .admin-product-form,
+.admin-root .admin-variant-editor {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.admin-root .admin-shop-control > div,
+.admin-root .admin-merch fieldset,
+.admin-root .admin-merch-image-upload label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-root .admin-error {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.admin-root .admin-error button {
+  min-height: 38px;
+  flex-shrink: 0;
+  font-weight: 600;
+  color: #9e2722;
+}
+.admin-root .admin-merch-early-bird {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px 18px;
+}
+.admin-root .admin-merch-early-bird-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.admin-root .admin-merch-early-bird-date {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-root .admin-merch-early-bird-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-root .admin-merch-early-bird-actions button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .admin-root .admin-shop-control {
+    align-items: flex-start;
+  }
+  .admin-root .admin-merch-early-bird-date {
+    flex: 1 1 100%;
+  }
+  .admin-root .admin-merch-early-bird-actions {
+    width: 100%;
+  }
+  .admin-root .admin-merch-early-bird-actions button {
+    flex: 1 1 130px;
+  }
+  .admin-root .admin-merch-image-upload img {
+    width: 100%;
+    max-width: 180px;
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
+.admin-root .admin-order-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(37, 35, 33, 0.86);
+  color: #fffaf1;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.admin-root .admin-order-banner {
+  position: sticky;
+  top: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: #fff6e9;
+  border: 1px solid #d98276;
+  box-shadow: 0 8px 24px rgba(37, 35, 33, 0.12);
+}
+
+.admin-root .admin-order-banner-copy strong {
+  display: block;
+  font-size: 13px;
+  color: #3d3327;
+}
+
+.admin-root .admin-order-banner-copy span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #796751;
+}
+
+.admin-root .admin-order-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-root .admin-merch-secondary {
+  border: 1px solid #dfd0ba;
+  background: #fffdf8;
+  border-radius: 100px;
+  padding: 10px 16px;
+  font-size: 11px;
+  color: #796751;
+  min-height: 40px;
+}
+
+.admin-root .admin-merch .admin-product-order-bar {
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5ebdc;
+  border: 1px solid #e6dac6;
+}
+
+.admin-root .admin-merch .admin-product-order-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #796751;
+}
+
+.admin-root .admin-merch .admin-product-order-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+.admin-root .admin-merch .admin-product-order-select {
+  width: auto;
+  margin-top: 0;
+  padding: 7px 10px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-root .admin-merch .admin-product-order-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 6px;
+  background: #fffdf8;
+}
+
+.admin-root .admin-merch .admin-product-order-step:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .admin-root .admin-order-banner {
+    padding: 14px;
+  }
+  .admin-root .admin-order-banner-actions {
+    width: 100%;
+  }
+  .admin-root .admin-order-banner-actions button {
+    flex: 1 1 120px;
+    min-height: 42px;
+  }
+  .admin-root .admin-merch .admin-product-order-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .admin-root .admin-merch .admin-product-order-select {
+    flex: 1 1 auto;
+    min-height: 42px;
+  }
+  .admin-root .admin-merch .admin-product-order-step {
+    min-width: 42px;
+    min-height: 42px;
+  }
+}

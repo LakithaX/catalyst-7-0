@@ -15,7 +15,7 @@ export default function AdminRegistrationEmails({ readOnly, onChanged, refreshKe
   async function loadCount() {
     const result = await requireSupabase().from('registration_acceptance_emails')
       .select('registration_id,registrations!inner(status)', { count: 'exact', head: true })
-      .eq('status', 'pending').in('registrations.status', ['pending', 'approved']);
+      .in('status', ['pending', 'failed']).in('registrations.status', ['pending', 'approved']);
     if (!mounted.current) return;
     if (result.error) setError(errorMessage(result.error));
     else setPending(result.count || 0);
@@ -40,7 +40,7 @@ export default function AdminRegistrationEmails({ readOnly, onChanged, refreshKe
       while (!stopped.current) {
         let query = db.from('registration_acceptance_emails')
           .select('registration_id,registrations!inner(status)')
-          .eq('status', 'pending').in('registrations.status', ['pending', 'approved'])
+          .in('status', ['pending', 'failed']).in('registrations.status', ['pending', 'approved'])
           .order('registration_id').limit(500);
         if (cursor) query = query.gt('registration_id', cursor);
         const result = await query;
@@ -71,7 +71,7 @@ export default function AdminRegistrationEmails({ readOnly, onChanged, refreshKe
   return <section className="admin-email-bulk" aria-label="Registration acknowledgement emails">
     <div>
       <h2>Send registration acknowledgements</h2>
-      <p>{pending === null ? 'Checking pending emails…' : `${pending} pending ${pending === 1 ? 'email' : 'emails'} for existing and new registrations.`} Already-sent emails are skipped.</p>
+      <p>{pending === null ? 'Checking pending emails…' : `${pending} pending or failed ${pending === 1 ? 'email' : 'emails'} for existing and new registrations.`} Already-sent emails are skipped.</p>
       <p>Pending and approved registrations only. Keep this tab open while sending.</p>
       {(sending || progress.total > 0) && <p role="status">{progress.completed} / {progress.total} processed · {progress.sent} sent · {progress.failed} failed · {progress.uncertain} need checking · {progress.skipped} skipped</p>}
       {error && <p role="alert">{error}</p>}

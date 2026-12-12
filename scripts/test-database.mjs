@@ -321,8 +321,29 @@ await db.query("update public.registrations set personal_email='merch-returning@
 await identity(admin);await db.query('select public.admin_shop_settings(false)');
 await identity(anonymous);await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({is_anonymous:true})]);
 const merchKey='60000000-0000-4000-8000-000000000001';
-await denied(()=>db.query('select public.place_preorder($1,$2,$3,null)',[merchKey,items,variant.price_minor*2]),/Verify your personal registration email/);
-await denied(()=>db.query('select private.place_preorder($1,$2,$3,null)',[merchKey,items,variant.price_minor*2]),/permission denied/);
+await denied(()=>db.query('select public.place_preorder($1,$2,$3,null)',[merchKey,items,variant.price_minor*2]),/Upload a PDF/);
+await denied(()=>db.query('select private.place_preorder($1,$2,$3,null)',[merchKey,items,variant.price_minor*2]),/permission denied|does not exist/);
+// Any non-registered guest buyer (anonymous session, no registration row) can pre-order merch with valid buyer details.
+await db.exec('reset role');
+const guestUser='60000000-0000-4000-8000-000000000099';
+await db.query("insert into auth.users(id,is_anonymous) values($1,true)",[guestUser]);
+await identity(guestUser);await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({is_anonymous:true})]);
+const miniPack=(await db.query("select id,price_minor from public.product_variants where product_id='pack-mini' and size='ONE SIZE'")).rows[0];
+assert.ok(miniPack);checks++;
+const guestKey='60000000-0000-4000-8000-000000000098';
+const guestReceipt=guestUser+'/'+guestKey+'/receipt.pdf';
+await db.query("insert into storage.objects(bucket_id,name,metadata) values('payment-receipts',$1,$2)",[guestReceipt,JSON.stringify({size:100,mimetype:'application/pdf'})]);
+await denied(()=>db.query('select public.place_preorder($1,$2,$3,$4,$5)',[guestKey,items,variant.price_minor*2,JSON.stringify({storage_key:guestReceipt,original_name:'receipt.pdf'}),JSON.stringify({name:'A',email:'guest@example.test',phone:'0771234567'})]),/Enter your full name/);
+await denied(()=>db.query('select public.place_preorder($1,$2,$3,$4,$5)',[guestKey,items,variant.price_minor*2,JSON.stringify({storage_key:guestReceipt,original_name:'receipt.pdf'}),JSON.stringify({name:'Guest Buyer',email:'not-an-email',phone:'0771234567'})]),/Enter a valid email/);
+const guestOrder=(await db.query('select public.place_preorder($1,$2,$3,$4,$5) result',[guestKey,JSON.stringify([{variant_id:miniPack.id,quantity:1}]),159000,JSON.stringify({storage_key:guestReceipt,original_name:'receipt.pdf'}),JSON.stringify({name:'Guest Buyer',email:'guest@example.test',phone:'0771234567',delegate_reference:'OPTIONAL-REF'})])).rows[0].result;
+assert.equal((await db.query('select registration_id from public.orders where id=$1',[guestOrder.id])).rows[0].registration_id,null);checks++;
+assert.equal((await db.query('select customer_email from public.orders where id=$1',[guestOrder.id])).rows[0].customer_email,'guest@example.test');checks++;
+await identity(other);assert.equal((await db.query('select * from public.orders where id=$1',[guestOrder.id])).rows.length,0);checks++;
+await identity(admin);
+assert.equal((await db.query("select recipient from public.order_emails where order_id=$1 and kind='received'",[guestOrder.id])).rows[0].recipient,'guest@example.test');checks++;
+await db.query('select public.admin_review_receipt($1,true)',[guestOrder.id]);
+assert.equal((await db.query("select recipient from public.order_emails where order_id=$1 and kind='confirmed'",[guestOrder.id])).rows[0].recipient,'guest@example.test');checks++;
+// Registered delegates linked on another device still keep registration_id on their orders.
 await db.exec('reset role');
 const verified='60000000-0000-4000-8000-000000000002';
 await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'merch-returning@example.test',now())",[verified]);
@@ -355,19 +376,11 @@ await identity(null,'service_role');
 const confirmedClaim=(await db.query("select * from public.claim_order_email($1,'confirmed')",[merch.id])).rows[0];
 await db.query("select public.finish_order_email($1,'confirmed',$2,'uncertain')",[merch.id,confirmedClaim.claim_token]);
 assert.equal((await db.query("select * from public.claim_order_email($1,'confirmed')",[merch.id])).rows.length,0);checks++;
-// An email mismatch and unconfirmed identity cannot place another order.
+// Unregistered or unverified users with explicit buyer details can still place merch orders; missing details without registration fail.
 await db.exec('reset role');await db.query("update auth.users set email='different@example.test' where id=$1",[verified]);
+await db.query("update public.registrations set status='rejected' where id=$1",[anonRegistration.id]);
 await identity(verified);
-await denied(()=>db.query('select public.place_preorder($1,$2,$3,null)',[newKey,items,variant.price_minor*2]),/Verify your personal registration email/);
-await db.exec('reset role');await db.query("update auth.users set email='merch-returning@example.test',email_confirmed_at=null where id=$1",[verified]);
-await identity(verified);
-await denied(()=>db.query('select public.place_preorder($1,$2,$3,null)',[newKey,items,variant.price_minor*2]),/Verify your personal registration email/);
-await denied(()=>db.query('select public.link_registration_to_verified_email()'),/Verify your personal email/);
-await db.exec('reset role');await db.query('update auth.users set email_confirmed_at=now() where id=$1',[verified]);
-// A later registration rejection prevents new orders even for a verified owner.
-await db.exec('reset role');await db.query("update public.registrations set status='rejected' where id=$1",[anonRegistration.id]);
-await identity(verified);
-await denied(()=>db.query('select public.place_preorder($1,$2,$3,null)',[newKey,items,variant.price_minor*2]),/Verify your personal registration email/);
+await denied(()=>db.query('select public.place_preorder($1,$2,$3,$4)',[newKey,items,variant.price_minor*2,JSON.stringify({storage_key:merchReceipt,original_name:'receipt.pdf'})]),/Enter your full name before ordering/);
 // Partner logos are public, but only the active admin can upload them.
 await identity(admin);
 const logoKey=admin+'/test-logo.png';
@@ -382,5 +395,59 @@ await db.exec('reset role');
 assert.equal((await db.query("select public,file_size_limit,allowed_mime_types from storage.buckets where id='partner-logos'")).rows[0].file_size_limit,2097152);checks++;
 await identity(other);
 assert.equal((await db.query("select count(*)::int n from storage.objects where bucket_id='partner-logos' and name=$1",[logoKey])).rows[0].n,1);checks++;
+// Admin Merch Packs & Early Bird toggles require admin role and update shop_settings + bundle variant pricing.
+await identity(viewer2);
+await denied(()=>db.query('select public.admin_toggle_merch_packs(false)'),/Not authorized/);
+await denied(()=>db.query("select public.admin_early_bird_settings(false, now() + interval '5 days')"),/Not authorized/);
+await identity(other);
+await denied(()=>db.query('select public.admin_toggle_merch_packs(false)'),/Not authorized/);
+await denied(()=>db.query("select public.admin_early_bird_settings(false, now() + interval '5 days')"),/Not authorized/);
+await identity(admin);
+await db.query('select public.admin_toggle_merch_packs(false)');
+assert.equal((await db.query('select merch_packs_active from public.shop_settings where id=true')).rows[0].merch_packs_active,false);checks++;
+await db.query('select public.admin_toggle_merch_packs(true)');
+assert.equal((await db.query('select merch_packs_active from public.shop_settings where id=true')).rows[0].merch_packs_active,true);checks++;
+await db.query("select public.admin_early_bird_settings(false, now() + interval '5 days')");
+assert.equal((await db.query('select early_bird_active from public.shop_settings where id=true')).rows[0].early_bird_active,false);checks++;
+assert.equal((await db.query("select price_minor from public.product_variants where sku='pack-mini-ONE SIZE'")).rows[0].price_minor,175000);checks++;
+await db.query("select public.admin_early_bird_settings(true, now() + interval '5 days')");
+assert.equal((await db.query('select early_bird_active from public.shop_settings where id=true')).rows[0].early_bird_active,true);checks++;
+assert.equal((await db.query("select price_minor from public.product_variants where sku='pack-mini-ONE SIZE'")).rows[0].price_minor,159000);checks++;
+// Admin product removal deletes unordered items & variants cleanly while protecting items with existing orders.
+await identity(viewer2);
+await denied(()=>db.query("select public.admin_delete_product('special-series-1')"),/Not authorized/);
+await identity(other);
+await denied(()=>db.query("select public.admin_delete_product('special-series-1')"),/Not authorized/);
+await identity(admin);
+await denied(()=>db.query("select public.admin_delete_product('does-not-exist')"),/Product not found/);
+const orderedPid=(await db.query('select product_id from public.product_variants where id=$1',[variant.id])).rows[0].product_id;
+await denied(()=>db.query('select public.admin_delete_product($1)',[orderedPid]),/already has pre-orders/i);
+await db.query("select public.admin_delete_product('special-series-1')");
+assert.equal((await db.query("select count(*)::int n from public.products where id='special-series-1'")).rows[0].n,0);checks++;
+assert.equal((await db.query("select count(*)::int n from public.product_variants where product_id='special-series-1'")).rows[0].n,0);checks++;
+assert.equal((await db.query("select count(*)::int n from public.audit_events where action='product_deleted:special-series-1'")).rows[0].n,1);checks++;
+// Multiple merch pack color choices for the same pack size persist as separate order lines and propagate to email jobs.
+const packVariant=(await db.query("select id,price_minor from public.product_variants where sku='pack-full-Regular - M'")).rows[0];
+const colorKey='20000000-0000-4000-8000-000000000009';
+await identity(delegate);
+const colorReceipt=delegate+'/payment/color-test';
+await db.query("insert into storage.objects(bucket_id,name,metadata) values('payment-receipts',$1,$2)",[colorReceipt,JSON.stringify({size:100,mimetype:'application/pdf'})]);
+const colorItems=JSON.stringify([
+  {variant_id:packVariant.id,quantity:1,color:'Black Tee · Purple Wristband'},
+  {variant_id:packVariant.id,quantity:2,color:'White Tee · Beige Wristband'},
+]);
+const colorOrder=(await db.query('select public.place_preorder($1,$2,$3,$4,$5) result',[
+  colorKey,colorItems,packVariant.price_minor*3,
+  JSON.stringify({storage_key:colorReceipt,original_name:'color-receipt.pdf'}),
+  JSON.stringify({name:'Color Tester',email:'color@example.test',phone:'0771234567'})
+])).rows[0].result;
+const savedLines=(await db.query('select variant_label,color,quantity from public.order_items where order_id=$1 order by color',[colorOrder.id])).rows;
+assert.equal(savedLines.length,2);checks++;
+assert.equal(savedLines[0].color,'Black Tee · Purple Wristband');checks++;
+assert.equal(savedLines[1].color,'White Tee · Beige Wristband');checks++;
+assert.match(savedLines[1].variant_label,/White Tee · Beige Wristband/);checks++;
+await identity(admin);
+const emailItems=(await db.query("select items from public.order_emails where order_id=$1 and kind='received'",[colorOrder.id])).rows[0].items;
+assert.equal(emailItems.length,2);checks++;
 console.log(`PASS: ${checks} database assertions (normalization, identity isolation, permissions, viewer access, provisioning, pre-order atomicity, pause, payment and collection).`);
 await db.close();

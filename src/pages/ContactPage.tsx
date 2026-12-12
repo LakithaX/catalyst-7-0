@@ -11,6 +11,7 @@ import { Navbar } from '../components/Navbar';
 import { SakuraPetals } from '../components/SakuraPetals';
 import { scrollTopOrRestore } from '../utils/navState';
 import { TagMark } from '../components/brand/CatalystTag';
+import { useCatalog } from '../context/CatalogContext';
 // Fonts used by this component (see docs/fonts.md)
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
@@ -225,6 +226,7 @@ const BrushLine = () => (
 // PAGE
 // ============================================================================
 export default function ContactPage() {
+  const { registrationLive } = useCatalog();
   const reduce = useReducedMotion();
   const online = useSupportStatus();
   const pageRef = useRef<HTMLDivElement>(null);
@@ -699,13 +701,17 @@ export default function ContactPage() {
               <div className="relative z-10 max-w-md mx-auto text-center flex flex-col items-center">
                 <span className="cx-hanko" aria-hidden="true">結</span>
                 <p className="text-base text-[#3a3430] leading-relaxed mt-4 mb-6 font-medium">
-                  Not registered yet? Join us at Catalyst 7.0 and we will meet you in person.
+                  {registrationLive
+                    ? 'Not registered yet? Join us at Catalyst 7.0 and we will meet you in person.'
+                    : 'Explore official Catalyst 7.0 merchandise or reach out to our team above.'}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3">
-                  <Link to="/register" className="cx-mag inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#c9332a] text-white text-xs font-bold uppercase tracking-[0.18em] shadow-[0_10px_26px_rgba(201,51,42,0.35)] hover:bg-[#a8261e] transition-colors">
-                    <span>Register for Summit</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                  {registrationLive && (
+                    <Link to="/register" className="cx-mag inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#c9332a] text-white text-xs font-bold uppercase tracking-[0.18em] shadow-[0_10px_26px_rgba(201,51,42,0.35)] hover:bg-[#a8261e] transition-colors">
+                      <span>Register for Summit</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  )}
                   <Link to="/merch" className="cx-mag inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-[#1f1a18]/70 text-[#1f1a18] text-xs font-bold uppercase tracking-[0.18em] hover:bg-[#1f1a18] hover:text-[#1f1a18] transition-colors">
                     <span>Explore Merch</span>
                   </Link>

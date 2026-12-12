@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ShoppingBag } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { scrollTopOrRestore } from '../utils/navState';
+import { useCatalog } from '../context/CatalogContext';
 // Fonts used by this component (see docs/fonts.md)
 import '@fontsource/noto-sans-jp/700.css';
 import '@fontsource/shippori-mincho/700.css';
@@ -84,6 +85,7 @@ const wipes = [
 ];
 
 export const GalleryPage: React.FC = () => {
+  const { registrationLive } = useCatalog();
   const introRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -440,13 +442,15 @@ export const GalleryPage: React.FC = () => {
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto">
-            <Link
-              to="/register"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-white text-[#B51E23] hover:bg-[#FAF6EE] font-['Montserrat',sans-serif] text-xs font-bold tracking-[0.2em] uppercase shadow-[0_8px_25px_rgba(0,0,0,0.25)] hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer group"
-            >
-              <span>REGISTER FOR EVENT</span>
-              <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
-            </Link>
+            {registrationLive && (
+              <Link
+                to="/register"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-white text-[#B51E23] hover:bg-[#FAF6EE] font-['Montserrat',sans-serif] text-xs font-bold tracking-[0.2em] uppercase shadow-[0_8px_25px_rgba(0,0,0,0.25)] hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer group"
+              >
+                <span>REGISTER FOR EVENT</span>
+                <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
+              </Link>
+            )}
 
             <Link
               to="/merch"

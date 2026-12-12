@@ -5,7 +5,10 @@ import { gsap } from 'gsap';
 import '../styles/samurai-registration.css';
 
 import { submitRegistration } from '../lib/booking';
+import { requestAcceptanceEmailResult, type RegistrationEmailOutcome } from '../lib/acceptance-email';
 import { errorMessage } from '../lib/supabase';
+import { useCatalog } from '../context/CatalogContext';
+import RegistrationClosed from '../components/RegistrationClosed';
 // Fonts used by this component (see docs/fonts.md)
 import '@fontsource/montserrat/400.css';
 import '@fontsource/montserrat/800.css';
@@ -243,12 +246,24 @@ const PETALS = Array.from({ length: 14 }, (_, i) => ({
 // PAGE
 // ============================================================================
 export default function RegisterPage() {
+  const { registrationLive, loading } = useCatalog();
+  if (loading || !registrationLive) {
+    return <RegistrationClosed loading={loading} />;
+  }
+  return <RegisterForm />;
+}
+
+function RegisterForm() {
   const [started, setStarted] = useState(false);
   const [cur, setCur] = useState(0);
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [cvFile, setCvFile] = useState<File | null>(null);
   const submissionKey = useRef(crypto.randomUUID());
+  const mountedRef = useRef(true);
+  const [registrationId, setRegistrationId] = useState('');
   const [registrationReference, setRegistrationReference] = useState('');
+  const [emailState, setEmailState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [emailOutcome, setEmailOutcome] = useState<RegistrationEmailOutcome | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -259,6 +274,13 @@ export default function RegisterPage() {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const fxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const stepRef = useRef<HTMLElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
   const wipeRef = useRef<HTMLDivElement>(null);
@@ -589,7 +611,15 @@ export default function RegisterPage() {
 
     try {
       const result = await submitRegistration(submissionKey.current, formData, cvFile);
+      setRegistrationId(result.id);
       setRegistrationReference(result.reference);
+      setEmailState('sending');
+      setEmailOutcome(null);
+      void result.emailPromise.then((outcome) => {
+        if (!mountedRef.current) return;
+        setEmailOutcome(outcome);
+        setEmailState('done');
+      });
       try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       entryDelay.current = 0.1;
       setIsDone(true);
@@ -599,6 +629,15 @@ export default function RegisterPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const retryConfirmationEmail = async () => {
+    if (!registrationId || emailState === 'sending') return;
+    setEmailState('sending');
+    const outcome = await requestAcceptanceEmailResult(registrationId);
+    if (!mountedRef.current) return;
+    setEmailOutcome(outcome);
+    setEmailState('done');
   };
 
   const toggleReady = (i: number, el: HTMLElement) => {
@@ -963,6 +1002,18 @@ export default function RegisterPage() {
           <p className="rg-sub rg-done-in">
             Your registration has been saved and is awaiting review. Keep your reference for follow-up.
           </p>
+          <p className="rg-sub rg-done-in" role="status" style={{ marginTop: -8 }}>
+            {emailState === 'sending'
+              ? `Sending confirmation email to ${formData.email || 'your personal email'}…`
+              : emailOutcome?.status === 'sent'
+                ? `Confirmation email sent to ${formData.email || 'your personal email'}. Check Spam or Promotions if you do not see it.`
+                : emailOutcome?.message || `Confirmation email queued for ${formData.email || 'your personal email'}.`}
+          </p>
+          {emailState === 'done' && emailOutcome?.canRetry && registrationId && (
+            <button type="button" className="rg-btn rg-done-in" style={{ marginBottom: 14 }} onClick={() => void retryConfirmationEmail()}>
+              <span>Retry confirmation email</span>
+            </button>
+          )}
 
           <div className="rg-ticket" onPointerMove={onTicketMove} onPointerLeave={onTicketLeave}>
             <div className="rg-ticket-top">

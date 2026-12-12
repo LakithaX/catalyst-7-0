@@ -42,9 +42,9 @@ export const MerchCollection: React.FC = () => {
           </p>
         </div>
 
-        {/* Category Filter Tabs (Horizontal Smooth Scroll on Mobile, Centered Wrap on Desktop) */}
-        <div className="w-full flex justify-center mb-8 sm:mb-14">
-          <div className="flex min-w-0 w-full items-center justify-start sm:justify-center overflow-x-auto no-scrollbar px-2 sm:px-0 py-1.5 gap-2 sm:gap-3 flex-nowrap sm:flex-wrap">
+        {/* Category Filter Tabs (Centered Wrap Across Mobile & Desktop) */}
+        <div className="w-full flex flex-col items-center gap-4 mb-8 sm:mb-14">
+          <div className="flex min-w-0 w-full flex-wrap items-center justify-center py-1 gap-2 sm:gap-3">
             {CATEGORIES.map((cat) => {
               const count = cat === 'ALL'
                 ? MERCH_PRODUCTS.length
@@ -56,7 +56,7 @@ export const MerchCollection: React.FC = () => {
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`shrink-0 whitespace-nowrap px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-['Montserrat',sans-serif] font-bold tracking-[0.14em] sm:tracking-[0.2em] uppercase transition-all duration-300 cursor-pointer shadow-xs select-none ${
+                  className={`shrink-0 whitespace-nowrap px-3 sm:px-6 py-2 sm:py-2.5 rounded-xl text-[10.5px] sm:text-xs font-['Montserrat',sans-serif] font-bold tracking-[0.12em] sm:tracking-[0.2em] uppercase transition-all duration-300 cursor-pointer shadow-xs select-none ${
                     isActive
                       ? 'bg-[#B51E23] text-white shadow-[0_4px_18px_rgba(181,30,35,0.35)] scale-[1.02]'
                       : 'bg-white text-[#252321] hover:text-[#C9362B] border border-[#E5DDD0] hover:border-[#C9362B]/50'

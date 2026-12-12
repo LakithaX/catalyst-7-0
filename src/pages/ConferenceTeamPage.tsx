@@ -7,6 +7,7 @@ import { OcRoster } from '../components/OcRoster'
 import { EbRoster } from '../components/EbRoster'
 import { Navbar } from '../components/Navbar'
 import { SakuraPetals } from '../components/SakuraPetals'
+import { useCatalog } from '../context/CatalogContext'
 // Fonts used by this component (see docs/fonts.md)
 import '@fontsource/noto-sans-jp/700.css';
 import '@fontsource/noto-serif-jp/400.css';
@@ -79,6 +80,7 @@ const Divider = () => (
 // PAGE
 // ============================================================================
 export default function ConferenceTeamPage() {
+  const { registrationLive } = useCatalog()
   const [searchParams, setSearchParams] = useSearchParams()
   const reduce = useReducedMotion()
 
@@ -191,13 +193,15 @@ export default function ConferenceTeamPage() {
                 transition={{ duration: 0.7, delay: 0.35, ease: EASE }}
                 className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:gap-4 lg:justify-start"
               >
-                <Link
-                  to="/register"
-                  className="group inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C9362B] px-8 py-3.5 text-xs font-bold uppercase tracking-[0.2em] text-white shadow-[0_6px_22px_rgba(201,54,43,0.32)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(201,54,43,0.42)] sm:px-9 sm:text-sm"
-                >
-                  <span>Register now</span>
-                  <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
-                </Link>
+                {registrationLive && (
+                  <Link
+                    to="/register"
+                    className="group inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C9362B] px-8 py-3.5 text-xs font-bold uppercase tracking-[0.2em] text-white shadow-[0_6px_22px_rgba(201,54,43,0.32)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(201,54,43,0.42)] sm:px-9 sm:text-sm"
+                  >
+                    <span>Register now</span>
+                    <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
+                  </Link>
+                )}
                 <Link
                   to="/about"
                   className="inline-flex min-h-[46px] cursor-pointer items-center justify-center rounded-full border border-[#252321]/80 px-8 py-3.5 text-xs font-bold uppercase tracking-[0.2em] text-[#252321] transition-all duration-300 hover:bg-[#252321] hover:text-[#F8F3E9] sm:px-9 sm:text-sm"
@@ -449,7 +453,7 @@ export default function ConferenceTeamPage() {
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            {LINKS.map((l) => (
+            {(registrationLive ? LINKS : LINKS.filter((l) => l.to !== '/register')).map((l) => (
               <Link
                 key={l.to}
                 to={l.to}
