@@ -86,7 +86,7 @@ function PriceCard({ pack, earlyBirdLive }: { pack: MerchPack; earlyBirdLive: bo
           className="text-[11px] font-bold uppercase tracking-[0.12em] sm:text-[14px]"
           style={{ fontFamily: DISPLAY, color: '#B51E23' }}
         >
-          Early bird price
+          12.12 price
         </p>
       )}
 
@@ -341,7 +341,7 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
                 '0 2px 12px rgba(252,246,236,0.92), 0 0 22px rgba(252,246,236,0.78), 2px 3px 0 rgba(80,10,12,0.18)',
             }}
           >
-            {earlyBirdLive ? 'Early Bird' : 'Merch Packs'}
+            {earlyBirdLive ? '12.12 Offer' : 'Merch Packs'}
           </p>
 
           <p

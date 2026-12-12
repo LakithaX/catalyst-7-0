@@ -200,7 +200,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
           priceLkr: price,
           priceDisplay: `LKR ${price.toLocaleString('en-LK')}`,
           isAvailable: variants.some((v) => v.price_minor > 0),
-          claimStatus: original?.claimStatus || (p.category === 'MERCH PACKS' ? (ebLive ? 'EARLY BIRD BUNDLE' : 'OFFICIAL BUNDLE') : 'OFFICIAL PRE-ORDER'),
+          claimStatus: original?.claimStatus || (p.category === 'MERCH PACKS' ? (ebLive ? '12.12 OFFER BUNDLE' : 'OFFICIAL BUNDLE') : 'OFFICIAL PRE-ORDER'),
           claimEligibility: original?.claimEligibility || 'Registered Catalyst delegates',
           pickupLocation: original?.pickupLocation || 'Catalyst merchandise desk',
         } as MerchProduct;

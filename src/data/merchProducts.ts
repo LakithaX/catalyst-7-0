@@ -116,7 +116,7 @@ export const PACK_PRODUCTS: MerchProduct[] = PACKS.map((pack) => {
       : { 'ONE SIZE': pack.price.regular.standard },
     hasSizeChart: pack.hasFit,
     tag: pack.featured ? '#BestValue' : '#BundleOffer',
-    claimStatus: EARLY_BIRD_ACTIVE ? 'EARLY BIRD BUNDLE' : 'OFFICIAL BUNDLE',
+    claimStatus: EARLY_BIRD_ACTIVE ? '12.12 OFFER BUNDLE' : 'OFFICIAL BUNDLE',
     claimEligibility: 'Registered Catalyst 7.0 Delegates',
     pickupLocation: 'Catalyst Registration Hall · SLIIT Campus',
     materialDetails: meta.materialDetails,

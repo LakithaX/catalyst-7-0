@@ -201,7 +201,7 @@ function PackCard({
             className="mb-2 inline-block rounded-[5px] px-2.5 py-0.5 text-[11px] font-black uppercase tracking-[0.14em] text-white"
             style={{ background: EARLY_BIRD_BG, fontFamily: LABEL, textShadow: '0 1px 0 rgba(120,0,0,0.3)' }}
           >
-            Early bird
+            12.12 Offer
           </span>
         )}
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2.5">

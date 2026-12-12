@@ -82,7 +82,7 @@ export const EarlyBirdCountdown: React.FC<{
       >
         <span className="flex items-center gap-1.5 text-[#B51E23]">
           <Clock size={13} aria-hidden="true" />
-          Early-bird ends in
+          12.12 offer ends in
         </span>
         <span className="rounded bg-[#FAF3E7] px-2 py-0.5 font-mono text-xs font-extrabold tracking-wider text-[#252321]">
           {pad2(days)}d : {pad2(hours)}h : {pad2(minutes)}m : {pad2(seconds)}s
@@ -109,7 +109,7 @@ export const EarlyBirdCountdown: React.FC<{
         </span>
         <div>
           <p className="font-['Montserrat',sans-serif] text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#B51E23] sm:text-xs">
-            Early-Bird Offer Live
+            12.12 Offer · Today Only
           </p>
           <p className="font-['Montserrat',sans-serif] text-sm font-bold text-[#252321] sm:text-base">
             Bundle prices end in

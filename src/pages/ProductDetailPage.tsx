@@ -421,7 +421,7 @@ export const ProductDetailPage: React.FC = () => {
                 </h2>
                 {activeStandardLkr && activeStandardLkr > activePriceLkr && (
                   <span className="font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-wider text-[#B51E23]">
-                    Early Bird · Reg <s className="text-[#736B63]">LKR {activeStandardLkr.toLocaleString('en-LK')}</s>
+                    12.12 Offer · Reg <s className="text-[#736B63]">LKR {activeStandardLkr.toLocaleString('en-LK')}</s>
                   </span>
                 )}
               </div>

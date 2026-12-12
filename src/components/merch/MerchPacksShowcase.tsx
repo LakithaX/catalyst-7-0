@@ -11,6 +11,7 @@ import {
   packPrice,
   type ItemKey,
   type MerchPack,
+  OFFER_LABEL,
 } from '../../data/merchPacks';
 import { PACK_PRODUCTS } from '../../data/merchProducts';
 import { EarlyBirdCountdown, useEarlyBirdCountdown } from './EarlyBirdCountdown';
@@ -77,7 +78,7 @@ function PackBundleCard({
           className="pointer-events-none absolute -top-6 right-3 z-20 whitespace-nowrap uppercase leading-none sm:right-5"
           style={{ fontFamily: EB_FONT, color: EB_RED, fontSize: 'clamp(1.7rem, 6.4vw, 2.4rem)', letterSpacing: '0.05em', textShadow: EB_TEXT_SHADOW, transform: 'rotate(-3deg)' }}
         >
-          Early Bird
+          {OFFER_LABEL}
         </span>
       )}
 
@@ -155,7 +156,7 @@ function PackBundleCard({
               className="mb-1 block uppercase leading-none"
               style={{ fontFamily: EB_FONT, color: EB_RED, fontSize: 'clamp(1.35rem, 4.6vw, 1.75rem)', letterSpacing: '0.05em', textShadow: EB_TEXT_SHADOW }}
             >
-              Early Bird Price
+              12.12 Price
             </span>
           )}
           <div className="flex flex-wrap items-baseline gap-x-2">
@@ -248,7 +249,7 @@ export const MerchPacksShowcase: React.FC = () => {
                   textShadow: '0 3px 0 rgba(120,0,0,0.16), 0 12px 32px rgba(229,19,27,0.28)',
                 }}
               >
-                Early Bird
+                {OFFER_LABEL}
                 <svg viewBox="0 0 420 28" fill={EARLY_BIRD_RED} aria-hidden="true" preserveAspectRatio="none" className="mt-1 block h-3 w-full sm:h-5">
                   <path d="M6 16 C45 10, 95 8, 150 9 C220 10, 290 8, 350 12 C385 14, 405 16, 416 13 C405 20, 370 21, 320 20 C240 18, 160 21, 90 20 C50 19, 20 20, 6 16 Z" />
                 </svg>

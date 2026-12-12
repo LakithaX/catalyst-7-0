@@ -135,7 +135,10 @@ export function isPackColorComplete(items: ItemKey[], customColor?: string): boo
 
 /** Fallback Early Bird flag & 10-day deadline (ISO 8601 +05:30). Overridden by Supabase shop_settings when available. */
 export const EARLY_BIRD_ACTIVE = true;
-export const DEFAULT_EARLY_BIRD_END = '2026-12-06T15:30:00+05:30';
+export const DEFAULT_EARLY_BIRD_END = '2026-12-12T23:59:59+05:30';
+
+/** Customer-facing name of the bundle discount (the "early bird" pricing, relaunched as a one-day 12.12 offer). */
+export const OFFER_LABEL = '12.12 Offer';
 
 /** The loud, bright colour used for every "Early bird" label on the site (popup + home-page section) */
 export const EARLY_BIRD_BG = 'linear-gradient(135deg, #E5131B 0%, #FF4D1C 55%, #FF8A00 100%)';
