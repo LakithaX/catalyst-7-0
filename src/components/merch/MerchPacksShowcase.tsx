@@ -14,6 +14,13 @@ import {
 } from '../../data/merchPacks';
 import { PACK_PRODUCTS } from '../../data/merchProducts';
 import { EarlyBirdCountdown, useEarlyBirdCountdown } from './EarlyBirdCountdown';
+// Fonts used by this component (see docs/fonts.md)
+import '@fontsource/cinzel/700.css';
+import '@fontsource/oswald/500.css';
+import '@fontsource/oswald/700.css';
+import '@fontsource/noto-sans-jp/700.css';
+import '@fontsource/montserrat/500.css';
+import '@fontsource/montserrat/800.css';
 
 const ITEM_KANJI: Record<ItemKey, string> = { tee: '衣', wristband: '輪', stickers: '印', hat: '帽' };
 
