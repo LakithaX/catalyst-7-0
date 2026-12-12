@@ -28,7 +28,7 @@ const CatalogContext = createContext<CatalogContextValue>({
   earlyBirdLive: EARLY_BIRD_ACTIVE,
   registrationOpen: true,
   registrationClosesAt: null,
-  registrationLive: true,
+  registrationLive: false,
   loading: true,
   error: '',
   refresh: async () => {},
@@ -229,7 +229,11 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const regCloseMs = registrationClosesAt ? Date.parse(registrationClosesAt) : NaN;
-  const registrationLive = Boolean(registrationOpen) && (!Number.isFinite(regCloseMs) || nowMs < regCloseMs);
+  // Temporary hard close (2026-12-12): registrations are closed regardless of DB settings.
+  // Set to false to hand control back to the admin registration toggle.
+  const REGISTRATION_FORCE_CLOSED = true;
+  const registrationLive =
+    !REGISTRATION_FORCE_CLOSED && Boolean(registrationOpen) && (!Number.isFinite(regCloseMs) || nowMs < regCloseMs);
 
   useEffect(() => {
     if (!registrationOpen || !Number.isFinite(regCloseMs)) return;
