@@ -13,7 +13,9 @@ import { EarlyBirdCountdown, useEarlyBirdCountdown } from '../merch/EarlyBirdCou
 // Add ?popup=1 to the URL to force it every time (bypasses "already seen" flag).
 // ============================================================================
 const POPUP_DELAY_MS = 2000;
-const SEEN_KEY = 'catalyst7_merch_popup_seen';
+const BASE_SEEN_KEY = 'catalyst7_merch_popup_seen';
+// Separate flag while the 12.12 offer is live, so visitors who dismissed the regular popup still see it once
+const OFFER_SEEN_KEY = 'catalyst7_1212_popup_seen';
 const POPUP_BG = '/assets/merch-packs/popup-bg.webp';
 
 const INK = '#252321';
@@ -152,6 +154,7 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
   const { earlyBirdActive, earlyBirdEndsAt } = useCatalog();
   const { expired } = useEarlyBirdCountdown(earlyBirdEndsAt);
   const earlyBirdLive = earlyBirdActive && !expired;
+  const SEEN_KEY = earlyBirdLive ? OFFER_SEEN_KEY : BASE_SEEN_KEY;
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -199,8 +202,10 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
     return () => {
       window.clearTimeout(mainTimer);
       window.clearTimeout(retryTimer);
+      // If we were cancelled before showing (e.g. offer settings arrived and the key changed), allow a re-schedule
+      if (getSS(SEEN_KEY) !== '1') firedRef.current = false;
     };
-  }, [active]);
+  }, [active, SEEN_KEY]);
 
   const close = () => {
     setSS(SEEN_KEY, '1');
@@ -348,7 +353,7 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
             className="mt-1 text-[11px] font-bold uppercase tracking-[0.26em] sm:mt-1.5 sm:text-[14px]"
             style={{ fontFamily: LABEL, color: INK }}
           >
-            Gear up for
+            {earlyBirdLive ? 'Today only · Gear up for' : 'Gear up for'}
           </p>
 
           <div className="mx-auto mt-0.5 flex max-w-[540px] items-center gap-3 sm:gap-4">
