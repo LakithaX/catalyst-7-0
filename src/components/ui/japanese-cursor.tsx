@@ -170,7 +170,7 @@ export default function JapaneseCursor() {
       <div aria-hidden="true" ref={petalsRef} className="jp-cursor-layer">
         {Array.from({ length: PETAL_COUNT }).map((_, i) => (
           <span key={i} style={{ ...layer, zIndex: 2147482999 }}>
-            <svg viewBox="0 0 24 32" width="12" height="16" style={{ display: "block" }}>
+            <svg className="xmas-freeze" viewBox="0 0 24 32" width="12" height="16" style={{ display: "block" }}>
               <path d="M12 2 C16 7, 22 13, 21 21 C20 27, 15 30, 12 28 C9 30, 4 27, 3 21 C2 13, 8 7, 12 2 Z" fill={RED} />
             </svg>
           </span>

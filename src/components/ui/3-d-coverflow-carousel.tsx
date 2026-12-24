@@ -403,7 +403,7 @@ export function CoverFlowCarousel({
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-6 hidden h-[200px] sm:block">
         {!reduce &&
           PETALS.map((p, i) => (
-            <span key={i} className="absolute top-0" style={{ left: p.left, animation: `cfPetal ${p.dur}s linear ${p.delay}s infinite`, willChange: "transform, opacity" }}>
+            <span key={i} className="xmas-freeze absolute top-0" style={{ left: p.left, animation: `cfPetal ${p.dur}s linear ${p.delay}s infinite`, willChange: "transform, opacity" }}>
               <Petal />
             </span>
           ))}

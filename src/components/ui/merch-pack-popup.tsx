@@ -314,6 +314,8 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
           }}
         />
 
+        <span className="xmas-ice-edge" aria-hidden="true" />
+
         {/* Close button */}
         <button
           ref={closeRef}
@@ -346,7 +348,7 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
                 '0 2px 12px rgba(252,246,236,0.92), 0 0 22px rgba(252,246,236,0.78), 2px 3px 0 rgba(80,10,12,0.18)',
             }}
           >
-            {earlyBirdLive ? offer.label : 'Merch Packs'}
+            {earlyBirdLive ? <span className="xmas-frost" data-text={offer.label}>{offer.label}</span> : 'Merch Packs'}
           </p>
 
           <p

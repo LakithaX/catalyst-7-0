@@ -21,7 +21,7 @@ The admin Merchandise section controls the database catalogue, publishing, varia
 
 For an existing database, apply `supabase/migrations/202612240001_christmas_offer.sql`. It only adds a setting and functions; products, prices, orders and registrations are untouched. Then use **Merchandise → Christmas offer & theme** in the admin.
 
-On: merch packs sell at their stored early-bird prices, labelled Christmas Offer, and public pages show lights and light snow. Off: both disappear together, and the early-bird setting decides the prices again. There is no end date, so it stays on until an admin turns it off. If the early-bird offer is also on, Christmas wording is shown and its countdown is hidden.
+On: merch packs sell at their stored early-bird prices, labelled Christmas Offer, and public pages show bright lights, frozen blue petals, frosted offer lettering and icicles. Off: both disappear together, and the early-bird setting decides the prices again. There is no end date, so it stays on until an admin turns it off. If the early-bird offer is also on, Christmas wording is shown and its countdown is hidden.
 
 ## Deployment verification
 

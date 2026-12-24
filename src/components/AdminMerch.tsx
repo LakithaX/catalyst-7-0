@@ -279,8 +279,8 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
           <span className="admin-eyebrow">CHRISTMAS OFFER &amp; THEME</span>
           <h2>{christmasActive ? 'Christmas offer and theme are on' : 'Christmas offer and theme are off'}</h2>
           <p>{christmasActive
-            ? 'Merch packs are sold at the early-bird prices as a Christmas Offer, and the website shows the Christmas lights and snow. This stays on until you turn it off.'
-            : 'Turn this on to sell merch packs at the early-bird prices as a Christmas Offer and add Christmas lights and light snow to the website.'}</p>
+            ? 'Merch packs are sold at the early-bird prices as a Christmas Offer, and the website shows the Christmas lights, frost and frozen petals. This stays on until you turn it off.'
+            : 'Turn this on to sell merch packs at the early-bird prices as a Christmas Offer and add Christmas lights, frost and frozen petals to the website.'}</p>
         </div>
         <button type="button" role="switch" aria-checked={christmasActive} aria-label="Turn the Christmas offer and theme on or off"
           className={`admin-shop-switch ${christmasActive ? 'on' : ''}`}
