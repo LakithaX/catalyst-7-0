@@ -1,0 +1,44 @@
+/* Rendered only while the admin Christmas switch is on (see ChristmasTheme.tsx) */
+.xmas-lights {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 60; /* above the navbar (50), below the merch popup (90) */
+  pointer-events: none;
+}
+.xmas-bulb {
+  animation: xmas-glow 3s ease-in-out infinite;
+}
+.xmas-bulb-1 { animation-delay: -1s; }
+.xmas-bulb-2 { animation-delay: -2s; }
+.xmas-bulb-3 { animation-delay: -0.5s; }
+
+.xmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+}
+.xmas-snow span {
+  position: absolute;
+  top: -24px;
+  color: #5fa3cc; /* frosty blue: plain white disappears on the cream pages */
+  opacity: 0.65;
+  line-height: 1;
+  user-select: none;
+  animation: xmas-fall linear infinite;
+}
+@media (max-width: 767px) {
+  .xmas-snow span:nth-child(2n) { display: none; }
+}
+
+@keyframes xmas-fall {
+  to { transform: translate3d(36px, calc(100vh + 48px), 0) rotate(240deg); }
+}
+@keyframes xmas-glow {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snow { display: none; }
+  .xmas-bulb { animation: none; }
+}

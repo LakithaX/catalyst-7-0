@@ -25,6 +25,7 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
   const [merchPacksActive, setMerchPacksActive] = useState(true);
   const [earlyBirdActive, setEarlyBirdActive] = useState(true);
   const [earlyBirdEndInput, setEarlyBirdEndInput] = useState(() => toDatetimeLocalValue(DEFAULT_EARLY_BIRD_END));
+  const [christmasActive, setChristmasActive] = useState(false);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -74,6 +75,7 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
       setMerchPacksActive(settings.merch_packs_active ?? true);
       setEarlyBirdActive(settings.early_bird_active ?? true);
       setEarlyBirdEndInput(toDatetimeLocalValue(settings.early_bird_ends_at || DEFAULT_EARLY_BIRD_END));
+      setChristmasActive(Boolean(settings.christmas_active));
       setReady(true);
     } catch (e) { setError(errorMessage(e)); }
   }
@@ -84,6 +86,9 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
     const raw = errorMessage(err);
     if (/admin_reorder_products|sort_order/i.test(raw)) {
       return `Database update required: run supabase/migrations/202612010004_product_sort_order.sql in your Supabase SQL Editor, then refresh. (${raw})`;
+    }
+    if (/christmas/i.test(raw)) {
+      return `Database update required: run supabase/migrations/202612240001_christmas_offer.sql in your Supabase SQL Editor, then refresh. (${raw})`;
     }
     if (/schema cache|Could not find the function public\.admin_|row-level security|bucket not found/i.test(raw)) {
       return `Database update required: run supabase/migrations/202612010003_sync_live_shop_and_checkout.sql in your Supabase SQL Editor, then refresh. (${raw})`;
@@ -140,6 +145,16 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
       setMessage(!merchPacksActive
         ? 'Merch Packs section is now visible on the home page.'
         : 'Merch Packs section is now hidden from the home page.');
+    });
+  }
+
+  async function toggleChristmas() {
+    await run(async () => {
+      const { error } = await requireSupabase().rpc('admin_christmas_settings', { p_active: !christmasActive });
+      if (error) throw error;
+      setMessage(!christmasActive
+        ? 'Christmas is on. The offer prices and theme appear on the website within about 10 seconds.'
+        : 'Christmas is off. The theme and Christmas offer are removed from the website within about 10 seconds.');
     });
   }
 
@@ -258,6 +273,23 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
         </button>
       </div>
 
+      {/* CHRISTMAS toggle (ON = offer prices + site theme) */}
+      <div className="admin-shop-control">
+        <div className="min-w-0 flex-1">
+          <span className="admin-eyebrow">CHRISTMAS OFFER &amp; THEME</span>
+          <h2>{christmasActive ? 'Christmas offer and theme are on' : 'Christmas offer and theme are off'}</h2>
+          <p>{christmasActive
+            ? 'Merch packs are sold at the early-bird prices as a Christmas Offer, and the website shows the Christmas lights and snow. This stays on until you turn it off.'
+            : 'Turn this on to sell merch packs at the early-bird prices as a Christmas Offer and add Christmas lights and light snow to the website.'}</p>
+        </div>
+        <button type="button" role="switch" aria-checked={christmasActive} aria-label="Turn the Christmas offer and theme on or off"
+          className={`admin-shop-switch ${christmasActive ? 'on' : ''}`}
+          disabled={readOnly || !ready || busy}
+          onClick={() => void toggleChristmas()}>
+          <span />
+        </button>
+      </div>
+
       {/* EARLY BIRD OFFER & COUNTDOWN */}
       <div className="admin-shop-control admin-merch-early-bird">
         <div className="min-w-0">
@@ -265,7 +297,9 @@ export default function AdminMerch({ onChanged, readOnly = true }: { onChanged?:
           <h2>{earlyBirdActive ? 'Early-bird bundle prices are active' : 'Early-bird offer is off'}</h2>
           <p>{earlyBirdActive
             ? 'The 10-day countdown and discounted Early Bird pack prices apply across the home popup, home section, and /merch store until the end date.'
-            : 'Standard pack prices are shown everywhere and the countdown is hidden.'}</p>
+            : christmasActive
+              ? 'The countdown is hidden. Packs still use the discounted prices because the Christmas offer is on.'
+              : 'Standard pack prices are shown everywhere and the countdown is hidden.'}</p>
         </div>
         <button type="button" role="switch" aria-checked={earlyBirdActive} aria-label="Toggle Early Bird offer"
           className={`admin-shop-switch ${earlyBirdActive ? 'on' : ''}`}

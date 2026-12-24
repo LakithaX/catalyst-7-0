@@ -17,6 +17,12 @@ The admin Merchandise section controls the database catalogue, publishing, varia
 - The public catalogue refreshes on focus and every 10 seconds. Checkout validates prices, registration identity and shop status in the database.
 - Only the active administrator can mutate catalogue/settings through the provided RPCs. Clients have read-only table grants.
 
+## Christmas offer and theme
+
+For an existing database, apply `supabase/migrations/202612240001_christmas_offer.sql`. It only adds a setting and functions; products, prices, orders and registrations are untouched. Then use **Merchandise → Christmas offer & theme** in the admin.
+
+On: merch packs sell at their stored early-bird prices, labelled Christmas Offer, and public pages show lights and light snow. Off: both disappear together, and the early-bird setting decides the prices again. There is no end date, so it stays on until an admin turns it off. If the early-bird offer is also on, Christmas wording is shown and its countdown is hidden.
+
 ## Deployment verification
 
 Build and TypeScript checks can run locally. Live integration checks require the schema and an authorized admin session. Verify create/edit/publish/hide, per-size prices, paused-checkout rejection, and reopening the collection. Unauthorized RPC calls should be rejected. Do not use delegate personal data for these checks.

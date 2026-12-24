@@ -51,6 +51,8 @@ try{
  assert.match(merchHtml,/Merch Packs section is live/);
  assert.equal((merchHtml.match(/class="admin-shop-switch on"/g)||[]).length,3);
  assert.equal((merchHtml.match(/role="switch"[^>]*aria-checked="true"/g)||[]).length,3);
- console.log('PASS: AdminMerch switches reflect active state consistently across all three toggles.');
+ assert.match(merchHtml,/Christmas offer and theme are off/);
+ assert.match(merchHtml,/role="switch" aria-checked="false" aria-label="Turn the Christmas offer and theme on or off"/);
+ console.log('PASS: AdminMerch switches reflect active state consistently across all four toggles.');
 
 }finally{await server.close();}

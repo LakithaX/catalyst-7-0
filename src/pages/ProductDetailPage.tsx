@@ -21,6 +21,8 @@ import {
   formatPackColorSelection,
   type TeeColorId,
   type WristbandColorId,
+  CHRISTMAS_OFFER_LABEL,
+  OFFER_LABEL,
 } from '../data/merchPacks';
 import { PackColorSelector } from '../components/merch/PackColorSelector';
 import { parseFitSizeVariant, makeFitSizeVariant, TEE_SIZES, type TeeFit, type TeeSizeCode } from '../data/sizeCharts';
@@ -49,7 +51,7 @@ export const ProductDetailPage: React.FC = () => {
   const { productId } = useParams<{ productId: string }>();
   const { addToCart, isWishlisted, toggleWishlist, openCart } = useMerch();
 
-  const {products, comingSoon, loading, error} = useCatalog();
+  const {products, comingSoon, loading, error, christmasActive} = useCatalog();
   const product: MerchProduct | undefined = products.find(p => p.id === productId);
   const relatedProducts = products.filter(p => p.id !== productId).slice(0,3);
 
@@ -421,7 +423,7 @@ export const ProductDetailPage: React.FC = () => {
                 </h2>
                 {activeStandardLkr && activeStandardLkr > activePriceLkr && (
                   <span className="font-['Montserrat',sans-serif] text-xs font-bold uppercase tracking-wider text-[#B51E23]">
-                    12.12 Offer · Reg <s className="text-[#736B63]">LKR {activeStandardLkr.toLocaleString('en-LK')}</s>
+                    {christmasActive ? CHRISTMAS_OFFER_LABEL : OFFER_LABEL} · Reg <s className="text-[#736B63]">LKR {activeStandardLkr.toLocaleString('en-LK')}</s>
                   </span>
                 )}
               </div>

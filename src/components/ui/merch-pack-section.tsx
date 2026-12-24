@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useCatalog } from '../../context/CatalogContext';
-import { EarlyBirdCountdown, useEarlyBirdCountdown } from '../merch/EarlyBirdCountdown';
+import { EarlyBirdCountdown } from '../merch/EarlyBirdCountdown';
+import { useMerchOffer } from '../merch/useMerchOffer';
 import {
   HOME_PACKS,
   ITEM_PRICES,
@@ -124,12 +125,14 @@ function PackCard({
   products,
   index,
   earlyBirdLive,
+  offerLabel,
 }: {
   pack: MerchPack;
   size: Size;
   products: CatalogProduct[];
   index: number;
   earlyBirdLive: boolean;
+  offerLabel: string;
 }) {
   const [ref, seen] = useReveal<HTMLElement>();
   const [imgBad, setImgBad] = useState(false);
@@ -201,7 +204,7 @@ function PackCard({
             className="mb-2 inline-block rounded-[5px] px-2.5 py-0.5 text-[11px] font-black uppercase tracking-[0.14em] text-white"
             style={{ background: EARLY_BIRD_BG, fontFamily: LABEL, textShadow: '0 1px 0 rgba(120,0,0,0.3)' }}
           >
-            12.12 Offer
+            {offerLabel}
           </span>
         )}
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2.5">
@@ -238,9 +241,8 @@ function PackCard({
 }
 
 export default function MerchPackSection() {
-  const { products, earlyBirdActive, earlyBirdEndsAt } = useCatalog();
-  const { expired } = useEarlyBirdCountdown(earlyBirdEndsAt);
-  const earlyBirdLive = earlyBirdActive && !expired;
+  const { products } = useCatalog();
+  const offer = useMerchOffer();
   const [size, setSize] = useState<Size>('regular');
   const [headRef, headSeen] = useReveal<HTMLElement>();
 
@@ -312,7 +314,7 @@ export default function MerchPackSection() {
 
           {/* early-bird countdown + size toggle on one row */}
           <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
-            <EarlyBirdCountdown endsAt={earlyBirdEndsAt} active={earlyBirdActive} variant="pill" />
+            <EarlyBirdCountdown endsAt={offer.endsAt} active={offer.showCountdown} variant="pill" />
             <div role="group" aria-label="T-shirt fit" className="inline-flex rounded-full bg-white p-0.5" style={{ border: `2px solid ${INK}` }}>
               {sizes.map((s) => (
                 <button
@@ -335,7 +337,7 @@ export default function MerchPackSection() {
         {/* the two featured packs (fills the remaining height on 1024px+) */}
         <div className="mp-grid grid min-h-0 flex-1 gap-6 lg:grid-cols-2 lg:gap-7">
           {HOME_PACKS.map((pack, i) => (
-            <PackCard key={pack.id} pack={pack} size={size} products={products} index={i} earlyBirdLive={earlyBirdLive} />
+            <PackCard key={pack.id} pack={pack} size={size} products={products} index={i} earlyBirdLive={offer.live} offerLabel={offer.label} />
           ))}
         </div>
 
