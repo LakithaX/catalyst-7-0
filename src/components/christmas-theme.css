@@ -1,4 +1,5 @@
-/* Rendered only while the admin Christmas switch is on (see ChristmasTheme.tsx) */
+/* Everything here is active only while the admin Christmas switch is on:
+   ChristmasTheme.tsx sets data-christmas on <html>. */
 .xmas-lights {
   position: absolute;
   inset: 0 0 auto;
@@ -6,39 +7,69 @@
   pointer-events: none;
 }
 .xmas-bulb {
-  animation: xmas-glow 3s ease-in-out infinite;
+  animation: xmas-glow 3s steps(5) infinite; /* stepped: far fewer repaints than a smooth fade */
 }
 .xmas-bulb-1 { animation-delay: -1s; }
 .xmas-bulb-2 { animation-delay: -2s; }
 .xmas-bulb-3 { animation-delay: -0.5s; }
+@keyframes xmas-glow {
+  50% { opacity: 0.72; }
+}
 
-.xmas-snow {
-  position: fixed;
-  inset: 0;
-  z-index: 45;
-  overflow: hidden;
+/* Frozen petals. Canvas petals (SakuraPetals) draw their own iced sprite instead. */
+html[data-christmas]
+  :is([data-petal], .petal, .pp-petal, .rg-petal, .rg-bp, .fx-petal, .ebf-petal, .ocx-petal, .ocg-petal, .xmas-freeze) {
+  filter: url(#xmas-ice);
+}
+
+/* Frosted lettering: <span class="xmas-frost" data-text="Same text">Same text</span> */
+html[data-christmas] .xmas-frost {
+  position: relative;
+  display: inline-block;
+}
+html[data-christmas] .xmas-frost::before,
+html[data-christmas] .xmas-frost::after {
+  position: absolute;
   pointer-events: none;
 }
-.xmas-snow span {
-  position: absolute;
-  top: -24px;
-  color: #5fa3cc; /* frosty blue: plain white disappears on the cream pages */
-  opacity: 0.65;
-  line-height: 1;
-  user-select: none;
-  animation: xmas-fall linear infinite;
+/* Patches of ice laid over the letters, clipped to their shape */
+html[data-christmas] .xmas-frost::before {
+  content: attr(data-text);
+  content: attr(data-text) / '';
+  inset: 0;
+  color: transparent;
+  text-shadow: none;
+  background-image:
+    radial-gradient(ellipse 0.5em 0.34em at 0.45em 0.12em, #fff 25%, #9fdcff 62%, transparent 100%),
+    radial-gradient(ellipse 0.42em 0.3em at 1.5em 0.86em, #eaf8ff 15%, #6fc4f5 60%, transparent 100%),
+    radial-gradient(ellipse 0.62em 0.36em at 2.35em 0.1em, #fff 25%, #8fd4fb 62%, transparent 100%),
+    radial-gradient(ellipse 0.4em 0.32em at 3.1em 0.8em, #eaf8ff 15%, #6fc4f5 60%, transparent 100%),
+    linear-gradient(180deg, #dff4ff 0%, #7fcdf8 20%, transparent 40%);
+  background-size: 3.6em 100%, 3.6em 100%, 3.6em 100%, 3.6em 100%, 100% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
 }
-@media (max-width: 767px) {
-  .xmas-snow span:nth-child(2n) { display: none; }
+/* Icicles hanging from the letters */
+html[data-christmas] .xmas-frost::after {
+  content: '';
+  inset: 76% 0 auto;
+  height: 0.4em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='40' viewBox='0 0 300 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.45' stop-color='%23bfe8ff'/%3E%3Cstop offset='1' stop-color='%234fb2ec'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='url(%23g)' stroke='%233f9fd8' stroke-width='1'%3E%3Cpath d='M14 0H28L21 26Z'/%3E%3Cpath d='M30 0H40L35 15Z'/%3E%3Cpath d='M88 0H102L95 36Z'/%3E%3Cpath d='M104 0H113L108 16Z'/%3E%3Cpath d='M160 0H171L165 20Z'/%3E%3Cpath d='M214 0H229L221 32Z'/%3E%3Cpath d='M231 0H241L236 17Z'/%3E%3Cpath d='M276 0H286L281 22Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 3em 100% repeat-x;
 }
 
-@keyframes xmas-fall {
-  to { transform: translate3d(36px, calc(100vh + 48px), 0) rotate(240deg); }
+/* Icicles along the top edge of a card or panel: <span class="xmas-ice-edge" aria-hidden="true" /> */
+.xmas-ice-edge { display: none; }
+html[data-christmas] .xmas-ice-edge {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: block;
+  height: 24px;
+  border-radius: inherit;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='30' viewBox='0 0 240 30'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.45' stop-color='%23bfe8ff'/%3E%3Cstop offset='1' stop-color='%234fb2ec'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-4 -4H244V6H240Q236 8 233 7L229 17L225 7Q219 9 214 7L209 27L203 7Q196 10 190 7L187 13L183 7Q174 10 168 7L162 22L156 7Q148 10 141 7L138 15L134 7Q126 10 119 7L112 29L105 7Q98 10 92 7L88 16L84 7Q76 10 70 7L65 23L59 7Q51 10 45 7L42 12L38 7Q31 10 25 7L19 26L13 7Q6 9 0 6H-4Z' fill='url(%23g)' stroke='%237cc6ee' stroke-width='.8'/%3E%3C/svg%3E") 0 0 / 192px 24px repeat-x;
+  pointer-events: none;
 }
-@keyframes xmas-glow {
-  50% { opacity: 0.45; }
-}
+
 @media (prefers-reduced-motion: reduce) {
-  .xmas-snow { display: none; }
   .xmas-bulb { animation: none; }
 }

@@ -268,7 +268,7 @@ export const MerchHero: React.FC = () => {
               transform: `rotate(${pet.rot})`,
             }}
           >
-            <FloatingPetal className="w-full h-auto" />
+            <FloatingPetal className="xmas-freeze w-full h-auto" />
           </div>
         ))}
       </div>
@@ -373,13 +373,13 @@ export const MerchHero: React.FC = () => {
           {/* Drifting Petals around product */}
           <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden="true">
             <div className="absolute top-[20%] right-[18%] w-3 h-auto animate-pulse">
-              <FloatingPetal className="w-full h-auto transform rotate-45" />
+              <FloatingPetal className="xmas-freeze w-full h-auto transform rotate-45" />
             </div>
             <div className="absolute bottom-[28%] left-[22%] w-2.5 h-auto animate-pulse">
-              <FloatingPetal className="w-full h-auto transform -rotate-12" />
+              <FloatingPetal className="xmas-freeze w-full h-auto transform -rotate-12" />
             </div>
             <div className="absolute bottom-[22%] right-[15%] w-3 h-auto animate-pulse">
-              <FloatingPetal className="w-full h-auto transform rotate-25" />
+              <FloatingPetal className="xmas-freeze w-full h-auto transform rotate-25" />
             </div>
           </div>
 

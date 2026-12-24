@@ -154,6 +154,7 @@ function PackCard({
         padding: 'clamp(12px, 1.6vw, 22px)',
       }}
     >
+      <span className="xmas-ice-edge" aria-hidden="true" />
       {pack.featured && (
         <span
           className="absolute left-3 top-3 z-10 rounded-full px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white sm:left-4 sm:top-4"

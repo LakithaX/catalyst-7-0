@@ -79,7 +79,7 @@ function PackBundleCard({
           className="pointer-events-none absolute -top-6 right-3 z-20 whitespace-nowrap uppercase leading-none sm:right-5"
           style={{ fontFamily: EB_FONT, color: EB_RED, fontSize: 'clamp(1.7rem, 6.4vw, 2.4rem)', letterSpacing: '0.05em', textShadow: EB_TEXT_SHADOW, transform: 'rotate(-3deg)' }}
         >
-          {offer.label}
+          <span className="xmas-frost" data-text={offer.label}>{offer.label}</span>
         </span>
       )}
 
@@ -97,6 +97,7 @@ function PackBundleCard({
         to={`/merch/${pack.productId}`}
         className="group relative flex h-[190px] w-full items-center justify-center overflow-hidden rounded-xl border border-[#E5DDD0] bg-gradient-to-b from-[#FAF8F4] to-[#F3ECE0] p-2 sm:h-[250px]"
       >
+        <span className="xmas-ice-edge" aria-hidden="true" />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
@@ -250,7 +251,7 @@ export const MerchPacksShowcase: React.FC = () => {
                   textShadow: '0 3px 0 rgba(120,0,0,0.16), 0 12px 32px rgba(229,19,27,0.28)',
                 }}
               >
-                {offer.label}
+                <span className="xmas-frost" data-text={offer.label}>{offer.label}</span>
                 <svg viewBox="0 0 420 28" fill={EARLY_BIRD_RED} aria-hidden="true" preserveAspectRatio="none" className="mt-1 block h-3 w-full sm:h-5">
                   <path d="M6 16 C45 10, 95 8, 150 9 C220 10, 290 8, 350 12 C385 14, 405 16, 416 13 C405 20, 370 21, 320 20 C240 18, 160 21, 90 20 C50 19, 20 20, 6 16 Z" />
                 </svg>

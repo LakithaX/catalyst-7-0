@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
+import { useCatalog } from '../context/CatalogContext';
 
 interface Petal {
   x: number;
@@ -40,7 +41,8 @@ interface SakuraPetalsProps {
 const SPRITE_SIZE = 96;
 const PETAL_LEN = 88;
 
-const createPetalSprite = (): HTMLCanvasElement => {
+/** `frozen` draws an ice-blue petal with a frosted rim, used while the Christmas theme is on. */
+const createPetalSprite = (frozen: boolean): HTMLCanvasElement => {
   const sprite = document.createElement('canvas');
   sprite.width = SPRITE_SIZE;
   sprite.height = SPRITE_SIZE;
@@ -53,10 +55,17 @@ const createPetalSprite = (): HTMLCanvasElement => {
   const length = PETAL_LEN;
 
   const grad = c.createLinearGradient(0, -length * 0.5, 0, length * 0.5);
-  grad.addColorStop(0, 'rgba(255, 246, 249, 1)');
-  grad.addColorStop(0.35, 'rgba(255, 192, 209, 0.97)');
-  grad.addColorStop(0.8, 'rgba(244, 114, 156, 0.92)');
-  grad.addColorStop(1, 'rgba(225, 78, 126, 0.88)');
+  if (frozen) {
+    grad.addColorStop(0, 'rgba(240, 251, 255, 1)');
+    grad.addColorStop(0.35, 'rgba(160, 219, 250, 0.97)');
+    grad.addColorStop(0.8, 'rgba(74, 170, 228, 0.94)');
+    grad.addColorStop(1, 'rgba(36, 128, 200, 0.92)');
+  } else {
+    grad.addColorStop(0, 'rgba(255, 246, 249, 1)');
+    grad.addColorStop(0.35, 'rgba(255, 192, 209, 0.97)');
+    grad.addColorStop(0.8, 'rgba(244, 114, 156, 0.92)');
+    grad.addColorStop(1, 'rgba(225, 78, 126, 0.88)');
+  }
 
   c.fillStyle = grad;
   c.beginPath();
@@ -66,6 +75,21 @@ const createPetalSprite = (): HTMLCanvasElement => {
   c.bezierCurveTo(halfW * 1.15, -length * 0.2, halfW * 1.05, length * 0.22, 0, length * 0.5);
   c.closePath();
   c.fill();
+
+  if (frozen) {
+    // Frosted rim and small ice cracks
+    c.strokeStyle = 'rgba(226, 246, 255, 0.95)';
+    c.lineWidth = 5;
+    c.stroke();
+    c.lineWidth = 2;
+    c.beginPath();
+    for (const [y, reach] of [[-18, 20], [2, 24], [20, 16]]) {
+      c.moveTo(-reach, y - 10);
+      c.lineTo(0, y);
+      c.lineTo(reach, y - 10);
+    }
+    c.stroke();
+  }
 
   c.strokeStyle = 'rgba(255, 255, 255, 0.45)';
   c.lineWidth = 2.4;
@@ -85,6 +109,7 @@ export const SakuraPetals: React.FC<SakuraPetalsProps> = ({
   count,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { christmasActive } = useCatalog();
   const propVelRef = useRef<number>(mouseVelX);
 
   useEffect(() => {
@@ -98,7 +123,7 @@ export const SakuraPetals: React.FC<SakuraPetalsProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const sprite = createPetalSprite();
+    const sprite = createPetalSprite(christmasActive);
 
     // Cap DPR: petals are soft shapes, 2x is plenty and 3x phones would triple the fill cost.
     const getDpr = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -249,7 +274,7 @@ export const SakuraPetals: React.FC<SakuraPetalsProps> = ({
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', onResize);
     };
-  }, [enabled, velRef, count]);
+  }, [enabled, velRef, count, christmasActive]);
 
   if (!enabled) return null;
 
