@@ -11,10 +11,10 @@ import {
   packPrice,
   type ItemKey,
   type MerchPack,
-  OFFER_LABEL,
 } from '../../data/merchPacks';
 import { PACK_PRODUCTS } from '../../data/merchProducts';
-import { EarlyBirdCountdown, useEarlyBirdCountdown } from './EarlyBirdCountdown';
+import { EarlyBirdCountdown } from './EarlyBirdCountdown';
+import { useMerchOffer } from './useMerchOffer';
 // Fonts used by this component (see docs/fonts.md)
 import '@fontsource/cinzel/700.css';
 import '@fontsource/oswald/500.css';
@@ -39,14 +39,15 @@ const EB_TEXT_SHADOW = `${ebRing(0.03, '#fff')},${ebRing(0.07, '#252321')},0.09e
 
 function PackBundleCard({
   pack,
-  earlyBirdLive,
+  offer,
   liveProduct,
 }: {
   pack: MerchPack;
-  earlyBirdLive: boolean;
+  offer: ReturnType<typeof useMerchOffer>;
   liveProduct?: (typeof PACK_PRODUCTS)[number];
 }) {
   const { addToCart, openCart } = useMerch();
+  const earlyBirdLive = offer.live;
   const [justAdded, setJustAdded] = useState(false);
 
   const price = packPrice(pack, 'regular', earlyBirdLive);
@@ -78,7 +79,7 @@ function PackBundleCard({
           className="pointer-events-none absolute -top-6 right-3 z-20 whitespace-nowrap uppercase leading-none sm:right-5"
           style={{ fontFamily: EB_FONT, color: EB_RED, fontSize: 'clamp(1.7rem, 6.4vw, 2.4rem)', letterSpacing: '0.05em', textShadow: EB_TEXT_SHADOW, transform: 'rotate(-3deg)' }}
         >
-          {OFFER_LABEL}
+          {offer.label}
         </span>
       )}
 
@@ -156,7 +157,7 @@ function PackBundleCard({
               className="mb-1 block uppercase leading-none"
               style={{ fontFamily: EB_FONT, color: EB_RED, fontSize: 'clamp(1.35rem, 4.6vw, 1.75rem)', letterSpacing: '0.05em', textShadow: EB_TEXT_SHADOW }}
             >
-              12.12 Price
+              {offer.priceLabel}
             </span>
           )}
           <div className="flex flex-wrap items-baseline gap-x-2">
@@ -202,9 +203,9 @@ function PackBundleCard({
 }
 
 export const MerchPacksShowcase: React.FC = () => {
-  const { products, earlyBirdActive, earlyBirdEndsAt, merchPacksActive } = useCatalog();
-  const { expired } = useEarlyBirdCountdown(earlyBirdEndsAt);
-  const earlyBirdLive = earlyBirdActive && !expired;
+  const { products, merchPacksActive } = useCatalog();
+  const offer = useMerchOffer();
+  const earlyBirdLive = offer.live;
 
   if (!merchPacksActive) return null;
 
@@ -244,12 +245,12 @@ export const MerchPacksShowcase: React.FC = () => {
                 className="mx-auto block w-fit max-w-full whitespace-nowrap leading-[0.95]"
                 style={{
                   color: EARLY_BIRD_RED,
-                  fontSize: 'clamp(2.6rem, 12.5vw, 6.5rem)',
+                  fontSize: offer.christmas ? 'clamp(2rem, 10vw, 6rem)' : 'clamp(2.6rem, 12.5vw, 6.5rem)',
                   letterSpacing: '0.03em',
                   textShadow: '0 3px 0 rgba(120,0,0,0.16), 0 12px 32px rgba(229,19,27,0.28)',
                 }}
               >
-                {OFFER_LABEL}
+                {offer.label}
                 <svg viewBox="0 0 420 28" fill={EARLY_BIRD_RED} aria-hidden="true" preserveAspectRatio="none" className="mt-1 block h-3 w-full sm:h-5">
                   <path d="M6 16 C45 10, 95 8, 150 9 C220 10, 290 8, 350 12 C385 14, 405 16, 416 13 C405 20, 370 21, 320 20 C240 18, 160 21, 90 20 C50 19, 20 20, 6 16 Z" />
                 </svg>
@@ -270,7 +271,7 @@ export const MerchPacksShowcase: React.FC = () => {
 
           {/* 10-Day Early Bird Countdown Timer */}
           <div className="mt-6 flex w-full justify-center">
-            <EarlyBirdCountdown endsAt={earlyBirdEndsAt} active={earlyBirdActive} variant="banner" />
+            <EarlyBirdCountdown endsAt={offer.endsAt} active={offer.showCountdown} variant="banner" />
           </div>
         </div>
 
@@ -280,7 +281,7 @@ export const MerchPacksShowcase: React.FC = () => {
             <PackBundleCard
               key={pack.id}
               pack={pack}
-              earlyBirdLive={earlyBirdLive}
+              offer={offer}
               liveProduct={liveById.get(pack.productId)}
             />
           ))}

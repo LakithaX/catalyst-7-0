@@ -43,7 +43,10 @@ export async function quoteOrder(cart: CartItem[]): Promise<OrderQuote> {
   const settings = shop.data as Record<string, any>;
   if (settings.coming_soon) throw new Error('Merchandise is coming soon. Pre-orders are temporarily paused.');
   const endMs = settings.early_bird_ends_at ? Date.parse(settings.early_bird_ends_at) : NaN;
-  const earlyLive = (settings.early_bird_active ?? true) && (!Number.isFinite(endMs) || Date.now() < endMs);
+  // Must match public.place_order: Christmas charges the early-bird bundle prices
+  const offerLive =
+    Boolean(settings.christmas_active) ||
+    ((settings.early_bird_active ?? true) && (!Number.isFinite(endMs) || Date.now() < endMs));
   const { data, error } = await db
     .from('product_variants')
     .select('*,products!inner(is_active)')
@@ -80,9 +83,9 @@ export async function quoteOrder(cart: CartItem[]): Promise<OrderQuote> {
       throw new Error(`${item.name} (${wantedSize || 'selected option'}): this size is unavailable. Remove and re-add it from the shop.`);
     }
     const unitMinor =
-      earlyLive && variant.early_bird_price_minor != null
+      offerLive && variant.early_bird_price_minor != null
         ? variant.early_bird_price_minor
-        : !earlyLive && variant.standard_price_minor != null
+        : !offerLive && variant.standard_price_minor != null
           ? variant.standard_price_minor
           : variant.price_minor;
     totalMinor += unitMinor * item.quantity;

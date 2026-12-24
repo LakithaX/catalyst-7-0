@@ -25,6 +25,8 @@ if(process.argv.includes('--setup')){
 }
 await db.exec(await readFile(root+'/seed.sql','utf8'));
 console.log('Seed OK');
+// Seeded offer dates are fixed calendar days; keep the early-bird window open so the price checks do not expire.
+if(!process.argv.includes('--setup'))await db.exec("update public.shop_settings set early_bird_ends_at=now()+interval '5 days'");
 const admin='10000000-0000-4000-8000-000000000001';
 const delegate='10000000-0000-4000-8000-000000000002';
 const other='10000000-0000-4000-8000-000000000003';
@@ -413,6 +415,44 @@ assert.equal((await db.query("select price_minor from public.product_variants wh
 await db.query("select public.admin_early_bird_settings(true, now() + interval '5 days')");
 assert.equal((await db.query('select early_bird_active from public.shop_settings where id=true')).rows[0].early_bird_active,true);checks++;
 assert.equal((await db.query("select price_minor from public.product_variants where sku='pack-mini-ONE SIZE'")).rows[0].price_minor,159000);checks++;
+// Christmas switch: admin only, off by default, changes no stored prices, and charges early-bird bundle prices.
+const variantsSnapshot=async()=>(await db.query('select * from public.product_variants order by id')).rows;
+assert.equal((await db.query('select christmas_active from public.shop_settings where id=true')).rows[0].christmas_active,false);checks++;
+for(const id of [viewer2,other]){await identity(id);await denied(()=>db.query('select public.admin_christmas_settings(true)'),/Not authorized/);}
+await identity(null,'anon');
+await denied(()=>db.query('select public.admin_christmas_settings(true)'),/permission denied/);
+await identity(admin);
+await denied(()=>db.query('select public.admin_christmas_settings(null)'),/Choose a status/);
+await db.query("select public.admin_early_bird_settings(false, now() + interval '5 days')");
+const christmasVariant=(await db.query("select id,early_bird_price_minor early,standard_price_minor standard from public.product_variants where sku='pack-mini-ONE SIZE'")).rows[0];
+const beforeChristmas=await variantsSnapshot();
+const ordersBeforeChristmas=(await db.query('select id,total_minor from public.orders order by id')).rows;
+const christmasReceipt=delegate+'/payment/christmas-test';
+await identity(delegate);
+await db.query("insert into storage.objects(bucket_id,name,metadata) values('payment-receipts',$1,$2)",[christmasReceipt,JSON.stringify({size:100,mimetype:'application/pdf'})]);
+const christmasOrder=async(orderKey,total)=>(await db.query('select public.place_preorder($1,$2,$3,$4,$5) result',[orderKey,JSON.stringify([{variant_id:christmasVariant.id,quantity:1}]),total,JSON.stringify({storage_key:christmasReceipt,original_name:'christmas.pdf'}),JSON.stringify({name:'Christmas Tester',email:'christmas@example.test',phone:'0771234567'})])).rows[0].result;
+await denied(()=>christmasOrder('20000000-0000-4000-8000-000000000021',christmasVariant.early),/Prices changed/);
+await identity(admin);await db.query('select public.admin_christmas_settings(true)');
+assert.deepEqual(await variantsSnapshot(),beforeChristmas);checks++;
+assert.deepEqual((await db.query('select id,total_minor from public.orders order by id')).rows,ordersBeforeChristmas);checks++;
+await identity(delegate);
+await denied(()=>christmasOrder('20000000-0000-4000-8000-000000000022',christmasVariant.standard),/Prices changed/);
+const placedChristmas=await christmasOrder('20000000-0000-4000-8000-000000000023',christmasVariant.early);
+assert.equal((await db.query('select unit_price_minor from public.order_items where order_id=$1',[placedChristmas.id])).rows[0].unit_price_minor,christmasVariant.early);checks++;
+await identity(admin);
+// Re-running the migration keeps the switch and existing orders.
+if(!process.argv.includes('--setup')){
+ const count=async()=>(await db.query('select count(*)::int n from public.orders')).rows[0].n;
+ const ordersNow=await count();
+ await db.exec('reset role');await db.exec(await readFile(root+'/migrations/202612240001_christmas_offer.sql','utf8'));await identity(admin);
+ assert.equal(await count(),ordersNow);assert.equal((await db.query('select christmas_active from public.shop_settings where id=true')).rows[0].christmas_active,true);checks+=2;
+}
+await db.query('select public.admin_christmas_settings(false)');
+assert.deepEqual(await variantsSnapshot(),beforeChristmas);checks++;
+await identity(delegate);
+await denied(()=>christmasOrder('20000000-0000-4000-8000-000000000024',christmasVariant.early),/Prices changed/);
+await identity(admin);
+await db.query("select public.admin_early_bird_settings(true, now() + interval '5 days')");
 // Admin product removal deletes unordered items & variants cleanly while protecting items with existing orders.
 await identity(viewer2);
 await denied(()=>db.query("select public.admin_delete_product('special-series-1')"),/Not authorized/);

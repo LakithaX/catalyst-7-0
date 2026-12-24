@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { ArrowRight, X } from 'lucide-react';
 import { getSS, setSS } from '../../utils/navState';
 import { HOME_PACKS, fromPrice, lkr, type MerchPack } from '../../data/merchPacks';
-import { useCatalog } from '../../context/CatalogContext';
-import { EarlyBirdCountdown, useEarlyBirdCountdown } from '../merch/EarlyBirdCountdown';
+import { EarlyBirdCountdown } from '../merch/EarlyBirdCountdown';
+import { useMerchOffer } from '../merch/useMerchOffer';
 
 // ============================================================================
 // MERCH PACK POPUP
@@ -16,6 +16,7 @@ const POPUP_DELAY_MS = 2000;
 const BASE_SEEN_KEY = 'catalyst7_merch_popup_seen';
 // Separate flag while the 12.12 offer is live, so visitors who dismissed the regular popup still see it once
 const OFFER_SEEN_KEY = 'catalyst7_1212_popup_seen';
+const CHRISTMAS_SEEN_KEY = 'catalyst7_christmas_popup_seen';
 const POPUP_BG = '/assets/merch-packs/popup-bg.webp';
 
 const INK = '#252321';
@@ -30,7 +31,7 @@ const itemsSummary = (p: MerchPack) =>
   p.items.includes('hat') ? 'Tee · Wristband · Stickers · Bucket hat' : 'Tee · Wristband · Stickers';
 
 /** Ornate notched-corner price card matching the Japanese sumi-e scroll frame */
-function PriceCard({ pack, earlyBirdLive }: { pack: MerchPack; earlyBirdLive: boolean }) {
+function PriceCard({ pack, earlyBirdLive, priceLabel }: { pack: MerchPack; earlyBirdLive: boolean; priceLabel: string }) {
   const price = fromPrice(pack, earlyBirdLive);
   const regular = pack.price.regular.standard;
   const stroke = 'rgba(176, 72, 56, 0.58)';
@@ -88,7 +89,7 @@ function PriceCard({ pack, earlyBirdLive }: { pack: MerchPack; earlyBirdLive: bo
           className="text-[11px] font-bold uppercase tracking-[0.12em] sm:text-[14px]"
           style={{ fontFamily: DISPLAY, color: '#B51E23' }}
         >
-          12.12 price
+          {priceLabel}
         </p>
       )}
 
@@ -151,10 +152,9 @@ function BrushCtaBackground() {
 }
 
 export default function MerchPackPopup({ active }: { active: boolean }) {
-  const { earlyBirdActive, earlyBirdEndsAt } = useCatalog();
-  const { expired } = useEarlyBirdCountdown(earlyBirdEndsAt);
-  const earlyBirdLive = earlyBirdActive && !expired;
-  const SEEN_KEY = earlyBirdLive ? OFFER_SEEN_KEY : BASE_SEEN_KEY;
+  const offer = useMerchOffer();
+  const earlyBirdLive = offer.live;
+  const SEEN_KEY = offer.christmas ? CHRISTMAS_SEEN_KEY : earlyBirdLive ? OFFER_SEEN_KEY : BASE_SEEN_KEY;
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -338,7 +338,7 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
               fontFamily: BRUSH_TITLE,
               fontWeight: 400,
               fontSynthesis: 'none',
-              fontSize: 'clamp(2.8rem, 10vw, 5.2rem)',
+              fontSize: offer.christmas ? 'clamp(1.8rem, 7.6vw, 4.8rem)' : 'clamp(2.8rem, 10vw, 5.2rem)',
               color: RED_INK,
               letterSpacing: '0.03em',
               transform: 'rotate(-2deg)',
@@ -346,14 +346,14 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
                 '0 2px 12px rgba(252,246,236,0.92), 0 0 22px rgba(252,246,236,0.78), 2px 3px 0 rgba(80,10,12,0.18)',
             }}
           >
-            {earlyBirdLive ? '12.12 Offer' : 'Merch Packs'}
+            {earlyBirdLive ? offer.label : 'Merch Packs'}
           </p>
 
           <p
             className="mt-1 text-[11px] font-bold uppercase tracking-[0.26em] sm:mt-1.5 sm:text-[14px]"
             style={{ fontFamily: LABEL, color: INK }}
           >
-            {earlyBirdLive ? 'Today only · Gear up for' : 'Gear up for'}
+            {offer.christmas ? "Season's greetings · Gear up for" : earlyBirdLive ? 'Today only · Gear up for' : 'Gear up for'}
           </p>
 
           <div className="mx-auto mt-0.5 flex max-w-[540px] items-center gap-3 sm:gap-4">
@@ -380,7 +380,7 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
           </div>
 
           <div className="mt-1.5 flex justify-center">
-            <EarlyBirdCountdown endsAt={earlyBirdEndsAt} active={earlyBirdActive} variant="popup" />
+            <EarlyBirdCountdown endsAt={offer.endsAt} active={offer.showCountdown} variant="popup" />
           </div>
 
           {/* Product pack cutouts side by side (Starter left, Full right) */}
@@ -419,8 +419,8 @@ export default function MerchPackPopup({ active }: { active: boolean }) {
 
           {/* Two framed price cards */}
           <div className="mx-auto mt-4 grid max-w-[650px] grid-cols-2 gap-2.5 sm:mt-5 sm:gap-5">
-            {starter && <PriceCard pack={starter} earlyBirdLive={earlyBirdLive} />}
-            {full && <PriceCard pack={full} earlyBirdLive={earlyBirdLive} />}
+            {starter && <PriceCard pack={starter} earlyBirdLive={earlyBirdLive} priceLabel={offer.priceLabel} />}
+            {full && <PriceCard pack={full} earlyBirdLive={earlyBirdLive} priceLabel={offer.priceLabel} />}
           </div>
         </div>
 

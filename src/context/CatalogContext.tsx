@@ -11,6 +11,8 @@ interface CatalogContextValue {
   earlyBirdActive: boolean;
   earlyBirdEndsAt: string;
   earlyBirdLive: boolean;
+  /** Admin switch: Christmas bundle prices + site theme */
+  christmasActive: boolean;
   registrationOpen: boolean;
   registrationClosesAt: string | null;
   registrationLive: boolean;
@@ -26,6 +28,7 @@ const CatalogContext = createContext<CatalogContextValue>({
   earlyBirdActive: EARLY_BIRD_ACTIVE,
   earlyBirdEndsAt: DEFAULT_EARLY_BIRD_END,
   earlyBirdLive: EARLY_BIRD_ACTIVE,
+  christmasActive: false,
   registrationOpen: true,
   registrationClosesAt: null,
   registrationLive: false,
@@ -94,6 +97,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [merchPacksActive, setMerchPacksActive] = useState(true);
   const [earlyBirdActive, setEarlyBirdActive] = useState<boolean>(EARLY_BIRD_ACTIVE);
   const [earlyBirdEndsAt, setEarlyBirdEndsAt] = useState<string>(DEFAULT_EARLY_BIRD_END);
+  const [christmasActive, setChristmasActive] = useState(false);
   const [registrationOpen, setRegistrationOpen] = useState<boolean>(true);
   const [registrationClosesAt, setRegistrationClosesAt] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -108,6 +112,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       setMerchPacksActive(true);
       setEarlyBirdActive(EARLY_BIRD_ACTIVE);
       setEarlyBirdEndsAt(DEFAULT_EARLY_BIRD_END);
+      setChristmasActive(false);
       setRegistrationOpen(true);
       setRegistrationClosesAt(null);
       setNowMs(Date.now());
@@ -135,6 +140,8 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       const ebEnds = data.early_bird_ends_at || DEFAULT_EARLY_BIRD_END;
       setEarlyBirdActive(ebActive);
       setEarlyBirdEndsAt(ebEnds);
+      const christmas = Boolean(data.christmas_active);
+      setChristmasActive(christmas);
 
       setRegistrationOpen(data.registration_open ?? true);
       setRegistrationClosesAt(data.registration_closes_at ?? null);
@@ -142,6 +149,8 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
 
       const endMs = Date.parse(ebEnds);
       const ebLive = Boolean(ebActive) && (!Number.isFinite(endMs) || Date.now() < endMs);
+      // Christmas uses the same discounted prices as the early-bird offer
+      const offerLive = christmas || ebLive;
 
       if (paused) {
         setProducts([]);
@@ -165,9 +174,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
 
         for (const v of variants) {
           const effMinor =
-            ebLive && v.early_bird_price_minor != null
+            offerLive && v.early_bird_price_minor != null
               ? v.early_bird_price_minor
-              : !ebLive && v.standard_price_minor != null
+              : !offerLive && v.standard_price_minor != null
                 ? v.standard_price_minor
                 : v.price_minor;
           const effLkr = effMinor / 100;
@@ -200,7 +209,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
           priceLkr: price,
           priceDisplay: `LKR ${price.toLocaleString('en-LK')}`,
           isAvailable: variants.some((v) => v.price_minor > 0),
-          claimStatus: original?.claimStatus || (p.category === 'MERCH PACKS' ? (ebLive ? '12.12 OFFER BUNDLE' : 'OFFICIAL BUNDLE') : 'OFFICIAL PRE-ORDER'),
+          claimStatus: p.category === 'MERCH PACKS'
+            ? (christmas ? 'CHRISTMAS OFFER BUNDLE' : ebLive ? '12.12 OFFER BUNDLE' : 'OFFICIAL BUNDLE')
+            : original?.claimStatus || 'OFFICIAL PRE-ORDER',
           claimEligibility: original?.claimEligibility || 'Registered Catalyst delegates',
           pickupLocation: original?.pickupLocation || 'Catalyst merchandise desk',
         } as MerchProduct;
@@ -260,6 +271,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         earlyBirdActive,
         earlyBirdEndsAt,
         earlyBirdLive,
+        christmasActive,
         registrationOpen,
         registrationClosesAt,
         registrationLive,

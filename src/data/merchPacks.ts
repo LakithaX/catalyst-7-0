@@ -139,6 +139,8 @@ export const DEFAULT_EARLY_BIRD_END = '2026-12-12T23:59:59+05:30';
 
 /** Customer-facing name of the bundle discount (the "early bird" pricing, relaunched as a one-day 12.12 offer). */
 export const OFFER_LABEL = '12.12 Offer';
+/** Shown instead while the admin Christmas switch is on. Same discounted prices. */
+export const CHRISTMAS_OFFER_LABEL = 'Christmas Offer';
 
 /** The loud, bright colour used for every "Early bird" label on the site (popup + home-page section) */
 export const EARLY_BIRD_BG = 'linear-gradient(135deg, #E5131B 0%, #FF4D1C 55%, #FF8A00 100%)';

@@ -3,6 +3,7 @@ import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
 import GlobalLoader from './components/GlobalLoader';
 import { BackgroundMusic } from './components/BackgroundMusic';
+import ChristmasTheme from './components/ChristmasTheme';
 import Layout from './components/Layout';
 import { initBoot } from './utils/navState';
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -93,6 +94,7 @@ export default function App() {
   return (
     <>
       {!(location.pathname === '/admin' || location.pathname.startsWith('/admin/')) && <BackgroundMusic />}
+      {!(location.pathname === '/admin' || location.pathname.startsWith('/admin/')) && <ChristmasTheme />}
       <AnimatePresence>
         {isLoading && <GlobalLoader />}
       </AnimatePresence>
