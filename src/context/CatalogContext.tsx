@@ -240,11 +240,8 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const regCloseMs = registrationClosesAt ? Date.parse(registrationClosesAt) : NaN;
-  // Temporary hard close (2026-12-18): registrations are closed regardless of DB settings.
-  // Set to false to hand control back to the admin registration toggle.
-  const REGISTRATION_FORCE_CLOSED = true;
-  const registrationLive =
-    !REGISTRATION_FORCE_CLOSED && Boolean(registrationOpen) && (!Number.isFinite(regCloseMs) || nowMs < regCloseMs);
+  // Open unless an admin switches registration off or sets a closing time that has passed.
+  const registrationLive = registrationOpen && (!Number.isFinite(regCloseMs) || nowMs < regCloseMs);
 
   useEffect(() => {
     if (!registrationOpen || !Number.isFinite(regCloseMs)) return;
