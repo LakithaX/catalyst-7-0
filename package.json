@@ -13,7 +13,8 @@
     "test:admin-guard": "node scripts/test-admin-guard.mjs",
     "test:front-office": "node --import tsx scripts/test-front-office.mjs",
     "test:acceptance-email": "node --import tsx scripts/test-acceptance-email.mjs",
-    "test:order-email": "node --import tsx scripts/test-order-email.mjs"
+    "test:order-email": "node --import tsx scripts/test-order-email.mjs",
+    "test:order-export": "node --import tsx scripts/test-order-export.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -7,6 +7,7 @@ The existing admin account and its permissions are preserved by the upgrade.
 | --- | --- | --- |
 | Dashboard, registrations, wellbeing, emergency contacts | View | View |
 | Private CVs, receipts, orders and payment history | View | View |
+| Download the merch buyer list (Orders tab) | Yes | Yes |
 | Catalogue, hidden products, prices, bank details, partnerships | View | View |
 | Google Sheets sync status | View | View |
 | Approve/reject registrations and check in delegates | Change | No |
