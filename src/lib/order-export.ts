@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-type ExportItem = { product_name: string; variant_label: string | null; size: string | null; color: string | null; quantity: number };
+export type ExportItem = { product_name: string; variant_label: string | null; size: string | null; color: string | null; quantity: number };
 type ExportRegistration = { full_name: string | null; personal_email: string | null; phone: string | null; reference: string | null };
 export type ExportOrder = {
   id: string;
@@ -17,6 +17,12 @@ export type ExportOrder = {
   order_items: ExportItem[] | null;
   registrations: ExportRegistration | ExportRegistration[] | null;
 };
+
+/** Pack variants already name their colours, so the colour is only added when it says something new. */
+export function itemText(item: ExportItem): string {
+  const color = item.color && !item.variant_label?.includes(item.color) ? item.color : null;
+  return `${[item.product_name, item.variant_label, item.size, color].filter(Boolean).join(' · ')} × ${item.quantity}`;
+}
 
 const COLUMNS =
   'id,reference,created_at,customer_name,customer_email,customer_phone,delegate_reference,total_minor,payment_status,status,collected_at,' +
@@ -80,9 +86,7 @@ const HEADERS = ['Order', 'Ordered at', 'Name', 'Email', 'Phone', 'Delegate refe
 export function ordersToCsv(orders: ExportOrder[]): string {
   const rows = orders.map((order) => {
     const delegate = Array.isArray(order.registrations) ? order.registrations[0] : order.registrations;
-    const items = (order.order_items || [])
-      .map((i) => `${[i.product_name, i.variant_label, i.size, i.color].filter(Boolean).join(' ')} x ${i.quantity}`)
-      .join('; ');
+    const items = (order.order_items || []).map(itemText).join('; ');
     return [
       cell(order.reference),
       cell(sriLankaTime(order.created_at)),

@@ -42,7 +42,7 @@ export default function AdminOrderExport() {
 
   return (
     <div className="admin-record-pagination">
-      <span role="status">{message || 'Every order is in the Merch Orders tab of the team Google Sheet, updated about every 5 minutes.'}</span>
+      <span role="status">{message || 'Open the team Google Sheet, or download every order with contact details and items.'}</span>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         <button type="button" onClick={() => window.open(sheetUrl, '_blank', 'noopener,noreferrer')} style={buttonStyle}>
           <Sheet size={14} aria-hidden="true" />

@@ -57,7 +57,7 @@ vm.runInContext(await read('MerchOrdersSync.gs'), context);
 const order = (n, over = {}) => ({
   reference: `ORD-${n}`, created_at: '2026-12-24T20:15:00Z', customer_name: `Buyer ${n}`, customer_email: `b${n}@example.test`, customer_phone: '+94771234567',
   delegate_reference: null, total_minor: 349000, payment_status: 'unpaid', status: 'reserved', collected_at: null,
-  order_items: [{ product_name: 'Full Pack', variant_label: 'BUNDLE', size: 'M', color: null, quantity: 1 }], registrations: null, ...over,
+  order_items: [{ product_name: 'Full Pack', variant_label: 'KIT · White Tee', size: 'M', color: 'White Tee', quantity: 1 }], registrations: null, ...over,
 });
 orders = Array.from({ length: 20 }, (_, i) => order(i));
 triggers = [{ getHandlerFunction: () => 'syncRegistrations' }];
@@ -66,7 +66,7 @@ triggers = [{ getHandlerFunction: () => 'syncRegistrations' }];
 context.installMerchOrdersSync();
 context.installMerchOrdersSync();
 assert.equal(grid.length, 21);
-assert.deepEqual(grid[1], ['ORD-0', '2026-12-25 01:45', 'Buyer 0', 'b0@example.test', '+94771234567', '', 'Full Pack BUNDLE M x 1', 3490, 'unpaid', 'pre-ordered', '']);
+assert.deepEqual(grid[1], ['ORD-0', '2026-12-25 01:45', 'Buyer 0', 'b0@example.test', '+94771234567', '', 'Full Pack · KIT · White Tee · M × 1', 3490, 'unpaid', 'pre-ordered', '']);
 assert.deepEqual(triggers.map((t) => t.getHandlerFunction()).sort(), ['syncMerchOrders', 'syncRegistrations']);
 assert.ok(requests.every((r) => !r.options.method && !r.options.payload && !r.options.headers.Authorization), 'only ever reads');
 

@@ -37,7 +37,9 @@ function merchOrderTime(value) {
 function merchOrderRow(order) {
   var delegate = order.registrations || {};
   var items = (order.order_items || []).map(function(item) {
-    return [item.product_name, item.variant_label, item.size, item.color].filter(Boolean).join(' ') + ' x ' + item.quantity;
+    // Pack variants already name their colours, so only add the colour when it says something new.
+    var color = item.color && (item.variant_label || '').indexOf(item.color) < 0 ? item.color : '';
+    return [item.product_name, item.variant_label, item.size, color].filter(Boolean).join(' · ') + ' × ' + item.quantity;
   }).join('; ');
   return [
     order.reference, merchOrderTime(order.created_at), order.customer_name || delegate.full_name,
