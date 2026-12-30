@@ -41,6 +41,25 @@ are not exported. Keep the ID column and headers intact. Sorting entire rows is
 supported; sorting just one column will break row associations. Sheet edits may
 be overwritten on the next registration update or full requeue.
 
+## Merch orders
+
+`google-apps-script/MerchOrdersSync.gs` copies every merch order into a **Merch Orders**
+tab of the same spreadsheet about every five minutes. It only reads from Supabase and
+needs no migration. Set it up after the registration sync above is working:
+
+1. In the Sheet, open **Extensions → Apps Script**. Keep the registration script as it is.
+2. Next to **Files**, choose **+ → Script**, name it `MerchOrdersSync`, and replace its
+   contents with `google-apps-script/MerchOrdersSync.gs`. Save.
+3. Select `installMerchOrdersSync` in the toolbar and choose **Run**. The existing Script
+   Properties are reused. Approve access if Google asks.
+4. Confirm the **Merch Orders** tab has one row per order.
+
+After reloading the Sheet, **Catalyst → Update merch orders now** updates it straight away.
+Columns: order, order time (Sri Lanka), name, email, phone, delegate reference, items,
+total, payment, order status and collection time. Each order keeps its own row, so rows
+can be sorted and notes added in columns after **Collected At**. Edits to the exported
+columns are overwritten. Anyone with access to the spreadsheet can see these details.
+
 ## Reliability and troubleshooting
 
 Each minute, the script processes up to 100 due records under a script lock. IDs

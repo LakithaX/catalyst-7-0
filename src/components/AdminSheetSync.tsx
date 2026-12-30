@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { requireSupabase, errorMessage } from '../lib/supabase';
 
-const sheetUrl = 'https://docs.google.com/spreadsheets/d/1czkQD3vo7NQ0vi2xU8RCCjXYBsYJkM_n5FbFotml61k/edit';
+export const sheetUrl = 'https://docs.google.com/spreadsheets/d/1czkQD3vo7NQ0vi2xU8RCCjXYBsYJkM_n5FbFotml61k/edit';
 type Status = {total:number;pending:number;failed:number;last_synced_at:string|null};
 export default function AdminSheetSync({ readOnly = true }: { readOnly?: boolean }) {
   const [status,setStatus]=useState<Status|null>(null);
@@ -42,6 +42,6 @@ export default function AdminSheetSync({ readOnly = true }: { readOnly?: boolean
       {!readOnly&&<div className="admin-row-actions"><button disabled={busy||!status.total} onClick={()=>void queue(true)}>{busy?'Queuing…':'Sync existing registrations'}</button><button disabled={busy||!status.failed} onClick={()=>void queue(false)}>Retry failed syncs</button></div>}
     </>:!error&&<p role="status">Loading sync status…</p>}
     {message&&<p role="status">{message}</p>}
-    <p className="admin-sync-note">The scheduled worker checks about once a minute, including when this panel is closed. Existing rows are updated by registration ID. Supabase remains the source of truth; edits in Sheets are not imported. Wellbeing details and CV files are excluded.</p>
+    <p className="admin-sync-note">The scheduled worker checks about once a minute, including when this panel is closed. Existing rows are updated by registration ID. Supabase remains the source of truth; edits in Sheets are not imported. Wellbeing details and CV files are excluded. Merch orders are in the same spreadsheet, in the Merch Orders tab.</p>
   </section>;
 }
