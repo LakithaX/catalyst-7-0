@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { loadOrdersForExport, ordersToCsv } from '../src/lib/order-export.ts';
+import { itemText, loadOrdersForExport, ordersToCsv } from '../src/lib/order-export.ts';
 
 const order = (over = {}) => ({
   id: '1', reference: 'ORD-1', created_at: '2026-12-24T20:15:00Z', customer_name: 'Test Buyer', customer_email: 'buyer@example.test',
@@ -11,7 +11,12 @@ const line = (over) => ordersToCsv([order(over)]).split('\r\n')[1];
 // Layout, Sri Lanka time and leading zeros
 const csv = ordersToCsv([order()]);
 assert.ok(csv.startsWith('\uFEFF"Order","Ordered at","Name"'));
-assert.equal(line(), '"ORD-1","2026-12-25 01:45","Test Buyer","buyer@example.test","=""0771234567""","","Full Pack BUNDLE regular:M x 2",3490,"paid","pre-ordered",""');
+assert.equal(line(), '"ORD-1","2026-12-25 01:45","Test Buyer","buyer@example.test","=""0771234567""","","Full Pack · BUNDLE · regular:M × 2",3490,"paid","pre-ordered",""');
+
+// A colour the variant already names is not repeated
+const pack = { product_name: 'Full Pack', variant_label: 'KIT · White Tee', size: 'M', quantity: 1 };
+assert.equal(itemText({ ...pack, color: 'White Tee' }), 'Full Pack · KIT · White Tee · M × 1');
+assert.equal(itemText({ ...pack, color: 'Blue' }), 'Full Pack · KIT · White Tee · M · Blue × 1');
 
 // Commas, quotes and line breaks stay inside one cell
 assert.ok(line({ customer_name: 'A "B", C' }).includes('"A ""B"", C"'));
